@@ -86,6 +86,23 @@ td.cell2{line-height:1.25}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:16px;font-weight:600;color:var(--ink-2);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.mp{position:relative}
+.mp-btn{font:inherit;font-size:16px;font-weight:600;border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.mp-btn:hover,.mp.open .mp-btn{border-color:var(--green)}
+.mp-btn svg{width:16px;height:16px;stroke:var(--ink-3)}
+.mp-pop{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:50;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:12px;width:270px}
+.mp.open .mp-pop{display:block}
+.mp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.mp-head b{font-size:17px}
+.mp-nav{border:0;background:none;font-size:20px;line-height:1;padding:4px 10px;border-radius:6px;cursor:pointer;color:var(--ink)}
+.mp-nav:hover:not(:disabled){background:#F0F1EC}.mp-nav:disabled{opacity:.25;cursor:default}
+.mp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mp-m{font:inherit;font-size:15px;border:1px solid transparent;background:#F7F7F4;border-radius:8px;padding:8px 0;cursor:pointer;color:var(--ink)}
+.mp-m:hover:not(:disabled){border-color:var(--green)}
+.mp-m.on{background:var(--green);color:#fff;font-weight:700}
+.mp-m:disabled{background:none;color:#C8C9C4;cursor:default}
+.mp-foot{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.mp-foot button{font:inherit;font-size:14px;border:0;background:none;color:var(--green-d,#5E7400);font-weight:600;cursor:pointer;padding:2px 4px}
 select{font:inherit;font-size:16px;font-weight:600;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;color:var(--ink)}
 .filters{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
 .filters label{font-size:15px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-3);margin-right:6px}
@@ -420,11 +437,7 @@ function lineAcum(id,lines,k,modo){
   const ini=Math.max(first0,histStart(id,k,comum)),n=M.histLast-ini+1;
   // seletor de início: meses em que ao menos uma das séries tem dado
   const sel=document.getElementById(id+"_ini");
-  if(sel){const first=first0;
-    const opts=[];for(let m=M.histLast;m>=first;m--)opts.push(m);
-    sel.innerHTML=opts.map(m=>`<option value="${m}" ${m===ini?"selected":""}>${ymLabel(m)}</option>`).join("");
-    if(!opts.includes(ini)){const o=document.createElement("option");o.value=ini;o.textContent=ymLabel(ini);o.selected=true;sel.prepend(o)}
-    sel.onchange=()=>{S.histIni[id]=+sel.value;lineAcum(id,lines,k,modo)}}
+  if(sel)monthPicker(sel,first0,M.histLast,ini,m=>{S.histIni[id]=m;lineAcum(id,lines,k,modo)});
   const per=document.getElementById(id+"_per");if(per)per.textContent=`De ${ymLabel(ini)} a ${ymLabel(M.histLast)} (${n} ${n>1?"meses":"mês"})`;
   const cats=[ymLabel(ini-1)];for(let m=ini;m<=M.histLast;m++)cats.push(ymLabel(m));
   // retorno acumulado; uma série que começa depois do início parte do valor da série de referência (anchor) naquele mês
@@ -466,9 +479,26 @@ function spreadLast(id,ser){const c=charts[id];if(!c)return;
   const gap=16;for(let k=1;k<pts.length;k++)if(pts[k].y-pts[k-1].y<gap)pts[k].y=pts[k-1].y+gap;
   const upd=ser.map(()=>({}));pts.forEach(p=>{const x=ser[p.si],i=x.data.length-1,d=x.data[i];const y0=c.convertToPixel({seriesIndex:p.si},[i,d.value])[1];d.label.offset=[0,p.y-y0]});
   c.setOption({series:ser.map(x=>({data:x.data}))});}
+// seletor de mês em formato de calendário (ano no topo, 12 meses na grade); m = ano*12 + mês(0-11)
+function monthPicker(el,min,max,val,onPick){
+  let ano=Math.floor(val/12);
+  const ic='<svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+  const draw=()=>{const y0=Math.floor(min/12),y1=Math.floor(max/12);
+    el.innerHTML=`<button type="button" class="mp-btn">${ic}${ymLabel(val)}</button><div class="mp-pop">
+      <div class="mp-head"><button type="button" class="mp-nav" data-d="-1" ${ano<=y0?"disabled":""}>‹</button><b>${ano}</b><button type="button" class="mp-nav" data-d="1" ${ano>=y1?"disabled":""}>›</button></div>
+      <div class="mp-grid">${MESES.map((n,i)=>{const m=ano*12+i;return `<button type="button" class="mp-m ${m===val?"on":""}" data-m="${m}" ${m<min||m>max?"disabled":""}>${n}</button>`}).join("")}</div>
+      <div class="mp-foot"><button type="button" data-q="${min}">Início do histórico</button><button type="button" data-q="${Math.max(min,max-11)}">Últimos 12 meses</button></div></div>`;
+    el.querySelector(".mp-btn").onclick=e=>{e.stopPropagation();document.querySelectorAll(".mp.open").forEach(x=>{if(x!==el)x.classList.remove("open")});el.classList.toggle("open")};
+    el.querySelector(".mp-pop").onclick=e=>e.stopPropagation();
+    el.querySelectorAll(".mp-nav").forEach(b=>b.onclick=()=>{ano+=+b.dataset.d;draw();el.classList.add("open")});
+    el.querySelectorAll("[data-m],[data-q]").forEach(b=>b.onclick=()=>{const m=+(b.dataset.m??b.dataset.q);el.classList.remove("open");if(m!==val)onPick(m)});};
+  draw();
+}
+document.addEventListener("click",()=>document.querySelectorAll(".mp.open").forEach(x=>x.classList.remove("open")));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".mp.open").forEach(x=>x.classList.remove("open"))});
 const histCard=(id,titulo,hint,modoChips)=>`<div class="card sec"><div class="cardhead"><div><h3>${titulo}</h3><div class="hint"><span id="${id}_per"></span>${hint?" · "+hint:""}</div></div>
   <div class="ctl" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${modoChips?`<div class="chips" id="${id}_modo">${[["acum","Retorno acumulado"],["exc","Diferença vs. benchmark"]].map(([k,l])=>`<button class="chip ${S.histModo===k?"on":""}" data-k="${k}">${l}</button>`).join("")}</div>`:""}
-  <label style="font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-3)">Início</label><select id="${id}_ini"></select></div></div><div class="legend" id="${id}_leg"></div><div id="${id}" class="chart" style="height:380px"></div></div>`;
+  <label style="font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-3)">Início</label><div class="mp" id="${id}_ini"></div></div></div><div class="legend" id="${id}_leg"></div><div id="${id}" class="chart" style="height:380px"></div></div>`;
 
 // tabela de rentabilidade mensal por ano: linha da carteira, do benchmark e diferença
 function tabelaMensal(elId,nome,bench,label,extras=[],maxAnos=0){
