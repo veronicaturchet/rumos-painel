@@ -17,7 +17,7 @@ bases/
 
 ## Publicação (GitHub Pages)
 
-- Link: https://f3-capital.github.io/rumos-painel/
+- Link: https://veronicaturchet.github.io/rumos-painel/
 - Configuração: Settings → Pages → Source: *Deploy from a branch* → branch `main`, pasta `/ (root)`.
 - O arquivo vazio `.nojekyll` na raiz impede o GitHub de processar a pasta com Jekyll; não apague.
 - A página tem `noindex` para não aparecer em buscadores, mas é aberta a quem tiver o link.
