@@ -182,12 +182,11 @@ tr.grp td:first-child{flex-wrap:wrap}.bname{flex-basis:100%}
 <section class="view on" id="v-resumo">
   <div id="resumoKpis"></div>
   <div class="card">
-    <h3>Planos e Perfis</h3><div class="hint">Patrimônio e retorno em todas as janelas · abaixo do nome, o benchmark · use + / − para abrir os planos</div>
+    <h3>Planos e Perfis</h3>
     <div class="tscroll"><table id="tblResumo" class="tres"></table></div>
-    <div class="note" id="notaResumo"></div>
   </div>
   <div class="card" style="margin-top:16px">
-    <h3>Alocação por Classe de Ativo</h3><div class="hint">% do patrimônio de cada plano e perfil · posição na data</div>
+    <h3>Alocação por Classe de Ativo</h3>
     <div class="legend" id="rs_legAloc"></div><div id="rs_aloc" class="chart"></div>
   </div>
   <div class="card" style="margin-top:16px">
@@ -214,7 +213,6 @@ tr.grp td:first-child{flex-wrap:wrap}.bname{flex-basis:100%}
 </section>
 
 </main>
-<footer>Fonte: Britech / Comdinheiro · Elaboração F3 Capital. Rentabilidade passada não representa garantia de resultados futuros.</footer>
 
 <!-- ===================== DADOS ===================== -->
 <div id="loadErr" style="display:none;max-width:1440px;margin:20px auto;padding:16px 20px;border:1px solid #E6B0B0;background:#FDF2F2;color:#8A1C1C;border-radius:10px;font-size:15px"></div>
@@ -387,7 +385,7 @@ function renderResumo(){
   document.getElementById("tblResumo").innerHTML=h+"</tbody>";
   document.querySelectorAll("#tblResumo tr.pl").forEach(tr=>tr.querySelector(".tg").onclick=ev=>{ev.stopPropagation();const g=tr.dataset.g;S.openPl[g]=S.openPl[g]===false;renderResumo()});
   document.querySelectorAll("#tblResumo tr.go").forEach(tr=>tr.onclick=()=>{const p=tr.dataset.p;S.fPlano=Object.keys(PLANOS).find(x=>x!=="Todos"&&PLANOS[x].includes(p));S.fPerfil=p;show("planos");scrollTo({top:0})});
-  document.getElementById("notaResumo").innerHTML=`Abaixo de cada retorno, a diferença relativa para o benchmark da carteira: (1 + retorno) / (1 + benchmark) − 1. Os benchmarks compostos do CD 15, CD 30 e CD 50 são divulgados com defasagem: quando ainda não há dado para a janela, aparece "bench. s/ dado". Enquadramento: banda diária ±${BANDAS.diario*100}% e trimestral ±${BANDAS.trimestral*100}% sobre a alocação-alvo por classe. Clique num perfil para ver o detalhe.`;
+  void `Abaixo de cada retorno, a diferença relativa para o benchmark da carteira: (1 + retorno) / (1 + benchmark) − 1. Os benchmarks compostos do CD 15, CD 30 e CD 50 são divulgados com defasagem: quando ainda não há dado para a janela, aparece "bench. s/ dado". Enquadramento: banda diária ±${BANDAS.diario*100}% e trimestral ±${BANDAS.trimestral*100}% sobre a alocação-alvo por classe. Clique num perfil para ver o detalhe.`;
   // tabela 2: classes (expansíveis) com fundos e benchmarks
   const excl=["Itaú Soberano","Pimco Income","Blackrock","MStar Barclays Global (BRL)"];
   const SC={};J.forEach(j=>{const ds=ATIVOS.filter(a=>CLASSES_CD.includes(a.classe)&&!excl.includes(a.nome)).map(a=>{const b=benchOf(a),v=M.retOf(a.nome,j.k),bv=b?M.retOf(b,j.k):null;return v!=null&&bv!=null?Math.abs(v-bv):0});SC[j.k]=Math.max(...ds,1e-4)});
@@ -526,7 +524,7 @@ function tabelaMensal(elId,nome,bench,label,extras=[],maxAnos=0){
   t+=`</tbody>`;
   el.innerHTML=t;
 }
-const tabCard=(id,titulo,hint)=>`<div class="card sec"><h3>${titulo}</h3><div class="hint">${hint}</div><div class="tscroll"><table id="${id}" class="tmes"></table></div></div>`;
+const tabCard=(id,titulo,hint)=>`<div class="card sec"><h3>${titulo}</h3>${hint?`<div class="hint">${hint}</div>`:""}<div class="tscroll"><table id="${id}" class="tmes"></table></div></div>`;
 // últimos 12 meses de várias carteiras (modo grupo)
 function tabela12(elId,nomes,labels){
   const ks=[];for(let k=M.histLast-11;k<=M.histLast;k++)ks.push(k);
@@ -650,11 +648,10 @@ function vencChart(id,legId,tit){
 function renderTodos(){
   const body=document.getElementById("ppBody");
   const G=[{key:"BD",label:"Plano BD",perfis:["BD"],color:"#7E8E3A"},{key:"CD",label:"Plano CD",perfis:PERFIS_CD,color:"#88A800"},{key:"PGA",label:"PGA",perfis:["PGA BD","PGA CD"],color:"#9C9E9B"}];
-  body.innerHTML=kpiTotal("Patrimônio · Todos os planos",G.map(g=>({label:g.label,v:sum(g.perfis,plOf),color:g.color,key:g.key,sub:g.key==="CD"?"5 perfis":g.key==="PGA"?"PGA BD e PGA CD":""})),"Clique num plano para detalhar")+`
+  body.innerHTML=kpiTotal("Patrimônio · Todos os planos",G.map(g=>({label:g.label,v:sum(g.perfis,plOf),color:g.color,key:g.key,sub:g.key==="CD"?"5 perfis":g.key==="PGA"?"PGA BD e PGA CD":""})))+`
   <h2 class="st2">Alocação</h2>
   <div class="card"><h3>Alocação por Classe de Ativo</h3><div class="hint">% do patrimônio de cada plano</div><div class="legend" id="pp_legAloc"></div><div id="pp_aloc" class="chart"></div></div>
-  <div class="card sec"><h3>Alocação por Classe e Ativo</h3><div class="hint">R$ milhões · posição na data</div><div class="tscroll"><table id="pp_matriz"></table></div></div>
-  <div class="note" style="margin-top:12px">Retornos, attribution e histórico são apresentados por plano e perfil: escolha Plano BD, Plano CD ou PGA no filtro acima.</div>`;
+  <div class="card sec"><h3>Alocação por Classe e Ativo</h3><div class="tscroll"><table id="pp_matriz"></table></div></div>`;
   body.querySelectorAll(".kt-part.sel").forEach(el=>el.onclick=()=>{S.fPlano=el.dataset.p;S.fPerfil=PLANOS[S.fPlano].length===1?PLANOS[S.fPlano][0]:null;renderPlanos()});
   alocStack("pp_aloc","pp_legAloc",G);matriz("pp_matriz",G);
 }
@@ -665,14 +662,14 @@ function renderGrupo(sel){
   body.innerHTML=kpiTotal("Patrimônio · "+PLANO_LABEL[S.fPlano],sel.map(p=>{const v=M.retOf(p,J.k),b=BENCH[p],bv=b?M.retOf(b,J.k):null;return {label:lbl(p),v:plOf(p),color:PERF_COLOR[p],key:p,sub:`${J.label}: <b>${pct(v)}</b>${bv!=null?` · ${relTxt(rel(v,bv))} vs bench.`:""}`}}),"Clique num perfil para detalhar")+`
   <h2 class="st2">Alocação</h2>
   <div class="card"><h3>Alocação por Classe de Ativo</h3><div class="hint">% do patrimônio de cada carteira</div><div class="legend" id="pp_legAloc"></div><div id="pp_aloc" class="chart"></div></div>
-  ${cds.length?`<div class="card sec"><div class="cardhead"><div><h3>Limite para Rebalanceamento</h3><div class="hint">Alocação por classe vs. alvo · régua de 0 a 2× o alvo</div></div><div class="ctl chips" id="chipBanda"></div></div><div class="legend"><span><i class="dot" style="background:#DDE8B8"></i>Banda</span><span><i class="dot" style="background:var(--ink);width:3px"></i>Alvo</span><span><i class="dot" style="background:#888;border-radius:50%"></i>Atual</span></div><div id="limPerfis" class="limcols"></div></div>`:""}
-  <div class="card sec"><h3>Alocação por Classe e Ativo</h3><div class="hint">R$ milhões · posição na data</div><div class="tscroll"><table id="pp_matriz"></table></div></div>
+  ${cds.length?`<div class="card sec"><div class="cardhead"><div><h3>Limite para Rebalanceamento</h3></div><div class="ctl chips" id="chipBanda"></div></div><div class="legend"><span><i class="dot" style="background:#DDE8B8"></i>Banda</span><span><i class="dot" style="background:var(--ink);width:3px"></i>Alvo</span><span><i class="dot" style="background:#888;border-radius:50%"></i>Atual</span></div><div id="limPerfis" class="limcols"></div></div>`:""}
+  <div class="card sec"><h3>Alocação por Classe e Ativo</h3><div class="tscroll"><table id="pp_matriz"></table></div></div>
   <h2 class="st2">Desempenho</h2>
-  <div class="card"><div class="cardhead"><div><h3>Performance Attribution · ${J.label}</h3><div class="hint">Contribuição para o retorno de cada carteira (p.p.)</div></div><div class="ctl">${nivelChips()}</div></div><div class="tscroll"><table id="pp_pa"></table></div></div>
-  <div class="card sec"><div class="cardhead"><div><h3>Retorno × Volatilidade · ${JANELAS.find(x=>x.k===volKey(J.k)).label}</h3><div class="hint">Retorno no período e volatilidade anualizada${J.k.includes("acumulado")?" · nas janelas acumuladas o gráfico usa o retorno anualizado (a.a.)":""}</div></div></div><div class="legend" id="pp_legRisco"></div><div id="pp_risco" class="chart" style="height:440px"></div></div>
+  <div class="card"><div class="cardhead"><div><h3>Performance Attribution · ${J.label}</h3></div><div class="ctl">${nivelChips()}</div></div><div class="tscroll"><table id="pp_pa"></table></div></div>
+  <div class="card sec"><div class="cardhead"><div><h3>Retorno × Volatilidade · ${JANELAS.find(x=>x.k===volKey(J.k)).label}</h3></div></div><div class="legend" id="pp_legRisco"></div><div id="pp_risco" class="chart" style="height:440px"></div></div>
   <h2 class="st2">Histórico</h2>
-  ${histCard("pp_hist","Retorno Acumulado","cada carteira vs. o próprio benchmark (tracejado, mesma cor)",true)}
-  <div class="card sec"><h3>Retorno Mensal · Últimos 12 Meses</h3><div class="hint">% no mês · cada carteira vs. o próprio benchmark</div><div class="tscroll"><table id="pp_t12" class="tmes"></table></div></div>`;
+  ${histCard("pp_hist","Retorno Acumulado","")}
+  <div class="card sec"><h3>Retorno Mensal · Últimos 12 Meses</h3><div class="tscroll"><table id="pp_t12" class="tmes"></table></div></div>`;
   body.querySelectorAll(".kt-part.sel").forEach(k=>k.onclick=()=>{const p=k.dataset.p;S.fPlano=Object.keys(PLANOS).find(x=>x!=="Todos"&&PLANOS[x].includes(p));S.fPerfil=p;renderPlanos();scrollTo({top:0,behavior:"smooth"})});
   bindNivel(body,()=>paTabela(sel,J,body));
   alocStack("pp_aloc","pp_legAloc",sel.map(p=>({label:lbl(p),perfis:[p]})));
@@ -714,22 +711,22 @@ function renderPerfilUnico(p){
   </div>
   <h2 class="st2">Alocação</h2>
   ${isBD?`<div class="grid" style="grid-template-columns:1fr 2fr">
-    <div class="card"><h3>Composição por Tipo de Título</h3><div class="hint">% do valor na curva</div><div id="pp_tit" class="chart" style="height:340px"></div></div>
-    <div class="card"><h3>Carteira de Títulos por Vencimento</h3><div class="hint">Valor na curva, R$ milhões · acima da barra, % da carteira de títulos</div><div class="legend" id="pp_legVenc"></div><div id="pp_venc" class="chart" style="height:300px"></div></div>
+    <div class="card"><h3>Composição por Tipo de Título</h3><div id="pp_tit" class="chart" style="height:340px"></div></div>
+    <div class="card"><h3>Carteira de Títulos por Vencimento</h3><div class="legend" id="pp_legVenc"></div><div id="pp_venc" class="chart" style="height:300px"></div></div>
   </div>`:`<div class="grid ${temCD?"g2e":""}">
-    <div class="card"><h3>Composição da Carteira</h3><div class="hint">% do patrimônio, por classe e ativo</div><div id="pp_comp" class="chart"></div></div>
-    ${temCD?`<div class="card"><div class="cardhead"><div><h3>Limite para Rebalanceamento</h3><div class="hint">Alocação por classe vs. alvo · régua de 0 a 2× o alvo</div></div><div class="ctl chips" id="chipBanda"></div></div><div class="legend"><span><i class="dot" style="background:#DDE8B8"></i>Banda</span><span><i class="dot" style="background:var(--ink);width:3px"></i>Alvo</span><span><i class="dot" style="background:#888;border-radius:50%"></i>Atual</span></div><div id="limPerfis"></div></div>`:""}
+    <div class="card"><h3>Composição da Carteira</h3><div id="pp_comp" class="chart"></div></div>
+    ${temCD?`<div class="card"><div class="cardhead"><div><h3>Limite para Rebalanceamento</h3></div><div class="ctl chips" id="chipBanda"></div></div><div class="legend"><span><i class="dot" style="background:#DDE8B8"></i>Banda</span><span><i class="dot" style="background:var(--ink);width:3px"></i>Alvo</span><span><i class="dot" style="background:#888;border-radius:50%"></i>Atual</span></div><div id="limPerfis"></div></div>`:""}
   </div>`}
   <h2 class="st2">Desempenho</h2>
-  <div class="cardhead" style="margin-bottom:10px"><div class="hint" style="margin:0">Nível de abertura da attribution e da tabela ao lado</div><div class="ctl">${nivelChips()}</div></div>
+  <div class="cardhead" style="margin-bottom:10px"><div></div><div class="ctl">${nivelChips()}</div></div>
   <div class="grid g2e">
-    <div class="card" id="pp_paCard"><h3>Performance Attribution · ${J.label}</h3><div class="hint">Como cada ${S.paNivel==="classe"?"classe":"ativo"} compõe o retorno (p.p.)</div><div id="pp_wf" class="chart"></div></div>
-    <div class="card"><h3>Retorno nas Janelas</h3><div class="hint">Retorno acumulado no período · abaixo de cada linha, o benchmark</div><div class="tscroll"><table id="pp_rj" class="trj"></table></div></div>
+    <div class="card" id="pp_paCard"><h3>Performance Attribution · ${J.label}</h3><div id="pp_wf" class="chart"></div></div>
+    <div class="card"><h3>Retorno nas Janelas</h3><div class="tscroll"><table id="pp_rj" class="trj"></table></div></div>
   </div>
-  <div class="card sec"><div class="cardhead"><div><h3>Retorno × Volatilidade · ${JANELAS.find(x=>x.k===volKey(J.k)).label}</h3><div class="hint">${temCD?"Perfil, classes de ativo e benchmarks":"Carteira e benchmarks"} · retorno no período e volatilidade anualizada${J.k.includes("acumulado")?" (retorno a.a. nas janelas acumuladas)":""}</div></div></div><div class="legend" id="pp_legRisco"></div><div id="pp_risco" class="chart" style="height:400px"></div></div>
+  <div class="card sec"><div class="cardhead"><div><h3>Retorno × Volatilidade · ${JANELAS.find(x=>x.k===volKey(J.k)).label}</h3></div></div><div class="legend" id="pp_legRisco"></div><div id="pp_risco" class="chart" style="height:400px"></div></div>
   <h2 class="st2">Histórico</h2>
-  ${histCard("pp_hist","Retorno Acumulado",b?`vs. ${b}`:"")}
-  ${tabCard("pp_tmes","Rentabilidade Mensal",`% no mês · últimos 5 anos${b?` · comparação com ${b}`:""}`)}`;
+  ${histCard("pp_hist","Retorno Acumulado","")}
+  ${tabCard("pp_tmes","Rentabilidade Mensal","")}`;
   // composição
   const r=M.carteiras.filter(x=>x.perfil===p);const g=new Map();
   r.forEach(x=>{const c=x.ativo?x.ativo.classe:"Outros",n=x.ativo?(x.ativo.tipo==="Classe"?cl(c):x.ativo.nome):"Outros";if(!g.has(n))g.set(n,{c,v:0});g.get(n).v+=x.valor});
@@ -741,7 +738,6 @@ function renderPerfilUnico(p){
     donut("pp_tit",[...gs.entries()].map(([n,v])=>({name:n,value:v,color:pal[n]||"#888"})),sum(tit,t=>t.valor))}
   // PA (um gráfico, nível escolhido)
   const drawPA=()=>{body.querySelectorAll("[data-nivel] .chip").forEach(b=>b.classList.toggle("on",b.dataset.k===S.paNivel));
-    body.querySelector("#pp_paCard .hint").textContent=`Como cada ${S.paNivel==="classe"?"classe de ativo":"ativo"} compõe o retorno (p.p.)`;
     const it=paItems(p,J,S.paNivel);const card=document.getElementById("pp_paCard");
     // tabela de retornos nas janelas: carteira + itens (classes ou fundos) com o respectivo benchmark
     {const rows=[{nome:p,label:lbl(p),bench:b,strong:true,dot:PERF_COLOR[p]}];const seen=new Set();
@@ -799,8 +795,7 @@ function limites(perfis){
   document.querySelectorAll("#chipBanda .chip").forEach(b=>b.onclick=()=>{S.banda=b.dataset.b;limites(perfis)});
   const tol=BANDAS[S.banda];
   document.getElementById("limPerfis").innerHTML=perfis.map(p=>`<div class="limperfil">${perfis.length>1?`<h4>${p}</h4>`:""}<div class="lim">`+enquadra(p).map(x=>{const X=v=>Math.min(100,Math.max(0,v/(2*x.alvo)*100));
-      return `<div class="nm">${x.classe}</div><div class="track"><div class="band" style="left:${X(x.alvo*(1-tol))}%;width:${X(x.alvo*(1+tol))-X(x.alvo*(1-tol))}%"></div><div class="tgt" style="left:50%"></div><div class="act" style="left:${X(x.v)}%;background:${CLASS_COLOR[x.classe]}" title="Atual ${pct(x.v,2)} · Alvo ${pct(x.alvo,2)} · Banda ${pct(x.alvo*(1-tol),2)} a ${pct(x.alvo*(1+tol),2)}"></div></div><div><b>${pct(x.v,1)}</b> <span class="bm">/ ${pct(x.alvo,x.alvo<.1?2:0)}</span></div><div>${stHTML(x[S.banda],true)}</div>`}).join("")+`</div></div>`).join("")
-    +`<div class="note">Negrito = alocação atual · após a barra, o alvo. Banda = alvo × (1 ± ${tol*100}%), regra de rebalanceamento da PI 2027.</div>`;
+      return `<div class="nm">${x.classe}</div><div class="track"><div class="band" style="left:${X(x.alvo*(1-tol))}%;width:${X(x.alvo*(1+tol))-X(x.alvo*(1-tol))}%"></div><div class="tgt" style="left:50%"></div><div class="act" style="left:${X(x.v)}%;background:${CLASS_COLOR[x.classe]}" title="Atual ${pct(x.v,2)} · Alvo ${pct(x.alvo,2)} · Banda ${pct(x.alvo*(1-tol),2)} a ${pct(x.alvo*(1+tol),2)}"></div></div><div><b>${pct(x.v,1)}</b> <span class="bm">/ ${pct(x.alvo,x.alvo<.1?2:0)}</span></div><div>${stHTML(x[S.banda],true)}</div>`}).join("")+`</div></div>`).join("");
 }
 
 function waterfall(id,items,total,totLabel="Retorno da carteira"){
@@ -848,11 +843,11 @@ function renderClasses(){
     <div class="card"><h3>Fundos da Classe</h3><div class="hint">Posição consolidada dos perfis CD</div><table>
       <thead><tr><th>Fundo</th><th>R$ mi</th><th>% da classe</th></tr></thead><tbody>${fundos.map(([n,val])=>`<tr><td><span style="display:inline-flex;gap:8px;align-items:center"><i class="dot" style="background:${TIPO_STD.Ativo}"></i>${n}</span></td><td>${mi(val)}</td><td>${pct(val/pl,1)}</td></tr>`).join("")}</tbody></table>
       ${tit.length?tabPerf:""}</div>
-    ${tit.length?`<div class="card"><h3>Composição por Tipo de Título · ${fundoPA}</h3><div class="hint">% do valor na curva</div><div id="cl_tit" class="chart" style="height:280px"></div></div>`:`<div class="card"><h3>Distribuição por Perfil</h3><div class="hint">Quanto cada perfil CD tem na classe</div>${tabPerf}</div>`}
+    ${tit.length?`<div class="card"><h3>Composição por Tipo de Título · ${fundoPA}</h3><div id="cl_tit" class="chart" style="height:280px"></div></div>`:`<div class="card"><h3>Distribuição por Perfil</h3><div class="hint">Quanto cada perfil CD tem na classe</div>${tabPerf}</div>`}
   </div>
-  ${tit.length?`<div class="card sec"><h3>Carteira por Vencimento · ${fundoPA}</h3><div class="hint">Valor na curva, R$ milhões · acima da barra, % da carteira de títulos</div><div class="legend" id="cl_legVenc"></div><div id="cl_venc" class="chart" style="height:300px"></div></div>`:""}
+  ${tit.length?`<div class="card sec"><h3>Carteira por Vencimento · ${fundoPA}</h3><div class="legend" id="cl_legVenc"></div><div id="cl_venc" class="chart" style="height:300px"></div></div>`:""}
   <div class="grid g2e sec">
-    <div class="card"><h3>Retorno</h3><div class="hint">${J.label}${ntnbRows.length?` · NTN-Bs do ${fundoPA} pelo preço de mercado, com cupons`:""}</div><div class="legend" id="cl_legRet"></div><div id="cl_ret" class="chart"></div></div>
+    <div class="card"><h3>Retorno</h3><div class="hint">${J.label}</div><div class="legend" id="cl_legRet"></div><div id="cl_ret" class="chart"></div></div>
     <div class="card"><h3>Volatilidade</h3><div class="hint">Anualizada · ${JANELAS.find(x=>x.k===volKey(J.k)).label}</div><div class="legend" id="cl_legVol"></div><div id="cl_vol" class="chart"></div></div>
   </div>
   ${pa.length?`<div class="card sec"><h3>Performance Attribution · ${fundoPA}</h3><div class="hint">Contribuição de cada ativo do fundo para o retorno (p.p.) · ${J.label}</div><div id="cl_pa" class="chart"></div></div>`:""}
