@@ -15,11 +15,18 @@ bases/
   Para_Retorno Mensal.xlsx         histórico de retorno mensal desde dez/2014 (Comdinheiro)
 ```
 
+## Publicação (GitHub Pages)
+
+- Link: https://f3-capital.github.io/rumos-painel/
+- Configuração: Settings → Pages → Source: *Deploy from a branch* → branch `main`, pasta `/ (root)`.
+- O arquivo vazio `.nojekyll` na raiz impede o GitHub de processar a pasta com Jekyll; não apague.
+- A página tem `noindex` para não aparecer em buscadores, mas é aberta a quem tiver o link.
+
 ## Atualização semanal
 
 1. Gere as planilhas como hoje, com **os mesmos nomes e o mesmo layout** (primeira aba, cabeçalho na linha 1).
 2. Substitua os arquivos na pasta `bases/`.
-3. Faça o commit e o push. Em um ou dois minutos o link já mostra os dados novos.
+3. Faça o commit e o push. Em poucos minutos o link já mostra os dados novos (o GitHub Pages guarda a página em cache por até 10 minutos; as planilhas são sempre lidas na versão mais nova).
 
 A data de posição exibida no topo vem da coluna `Data` de `Para_Carteiras Britech.xlsx`.
 
