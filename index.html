@@ -354,7 +354,7 @@ function hbar(id,items,{fmt=v=>pct(v),afmt,tip}={}){
 function legendHTML(el,entries){document.getElementById(el).innerHTML=entries.map(([n,c])=>`<span><i class="dot" style="background:${c}"></i>${n}</span>`).join("")}
 
 /* ---------- Estado ---------- */
-let M;const S={openPl:{},openCl:{},openMz:{},openRj:{},histIni:{},histModo:"acum",paNivel:"classe",fPlano:"CD",fPerfil:null,jan:"mes",classe:"RF Juro Real",banda:"diario"};
+let M;const S={mesAll:{},openPl:{},openCl:{},openMz:{},openRj:{},histIni:{},histModo:"acum",paNivel:"classe",fPlano:"CD",fPerfil:null,jan:"mes",classe:"RF Juro Real",banda:"diario"};
 
 /* ===== 0. Resumo (sem filtro: todas as janelas) ===== */
 const JAN_ALL=()=>JANELAS.filter(j=>j.k!=="dia");
@@ -505,11 +505,12 @@ const histCard=(id,titulo,hint,modoChips)=>`<div class="card sec"><div class="ca
 
 // tabela de rentabilidade mensal por ano: linha da carteira, do benchmark e diferença
 const f2=v=>nf(2).format(v*100)+"%";
-function tabelaMensal(elId,nome,bench,label,extras=[],maxAnos=0){
+function tabelaMensal(elId,nome,bench,label,extras=[],maxAnos=0,expansivel=false){
   const h=histOf(nome),el=document.getElementById(elId);if(!h){el.innerHTML=`<tbody><tr><td class="empty">Sem histórico mensal</td></tr></tbody>`;return}
   const hb=bench?histOf(bench):null;const anos=[...new Set([...h.keys()].map(k=>Math.floor(k/12)))].sort((a,b)=>b-a);
   // com benchmark, mostra só os anos em que há dado do benchmark (sem linhas soltas da carteira)
   let lim=hb?anos.filter(y=>[...Array(12)].some((_,i)=>hb.get(y*12+i)!=null)):anos;
+  const totAnos=lim.length;if(expansivel&&!S.mesAll[elId])lim=lim.slice(0,5);
   if(maxAnos)lim=lim.slice(0,maxAnos);
   const cell=v=>v==null?`<td></td>`:`<td class="${v<0?"negt":""}">${f2(v)}</td>`;
   const dcell=(v,b)=>{if(v==null||b==null)return `<td></td>`;const d=Math.round(rel(v,b)*1e4)/1e4;return `<td style="color:${d>0?"var(--ok)":d<0?"var(--bad)":"var(--ink-3)"};font-size:13px">${d>0?"+":""}${f2(d)}</td>`};
@@ -527,6 +528,11 @@ function tabelaMensal(elId,nome,bench,label,extras=[],maxAnos=0){
   });
   t+=`</tbody>`;
   el.innerHTML=t;
+  if(expansivel){let bt=document.getElementById(elId+"_more");
+    if(!bt){el.parentElement.insertAdjacentHTML("afterend",`<div style="text-align:center;margin-top:10px"><button class="chip" id="${elId}_more"></button></div>`);bt=document.getElementById(elId+"_more")}
+    bt.parentElement.style.display=totAnos>5?"":"none";
+    bt.textContent=S.mesAll[elId]?"Ocultar anos anteriores":"Mostrar anos anteriores";
+    bt.onclick=()=>{S.mesAll[elId]=!S.mesAll[elId];tabelaMensal(elId,nome,bench,label,extras,maxAnos,expansivel)}}
 }
 const tabCard=(id,titulo,hint)=>`<div class="card sec"><h3>${titulo}</h3>${hint?`<div class="hint">${hint}</div>`:""}<div class="tscroll"><table id="${id}" class="tmes"></table></div></div>`;
 // últimos 12 meses de várias carteiras (modo grupo)
@@ -603,7 +609,7 @@ function alocStack(id,legId,rows){ // rows: [{label, perfis}]
 function matriz(elId,cols){ // cols: [{label, perfis}]
   const byCls=new Map(),all=cols.flatMap(c=>c.perfis);
   M.carteiras.filter(r=>all.includes(r.perfil)).forEach(r=>{const c=r.ativo?r.ativo.classe:"Outros",n=r.ativo?r.ativo.nome:"Outros";if(!byCls.has(c))byCls.set(c,new Map());const m=byCls.get(c);if(!m.has(n))m.set(n,{idx:r.ativo?r.ativo.idx:999,v:{}});const o=m.get(n);const ci=cols.findIndex(x=>x.perfis.includes(r.perfil));o.v[ci]=(o.v[ci]||0)+r.valor});
-  const multi=cols.length>1,tot=o=>sum(cols.map((_,i)=>i),i=>o[i]||0),m0=v=>mi(v,0);
+  const multi=cols.length>1,tot=o=>sum(cols.map((_,i)=>i),i=>o[i]||0),m0=v=>v==null?"–":nf(0).format(Math.round(v));
   const filhos=c=>[...byCls.get(c).entries()].filter(([n])=>n!==c&&!["Outros","NTN-B","LFT"].includes(n)).sort((a,b)=>a[1].idx-b[1].idx);
   const comFilhos=CLASS_ORDER.filter(c=>byCls.has(c)&&filhos(c).length);
   let h=`<thead><tr><th>Classe / Ativo</th>${cols.map(c=>`<th>${c.label}</th>`).join("")}${multi?"<th>Total</th>":""}</tr></thead><tbody>`;
@@ -617,6 +623,15 @@ function matriz(elId,cols){ // cols: [{label, perfis}]
   const bt=document.getElementById("btnMz");if(bt){bt.onclick=()=>{const allo=comFilhos.every(c=>S.openMz[c]);comFilhos.forEach(c=>S.openMz[c]=!allo);matriz(elId,cols)};bt.textContent=comFilhos.every(c=>S.openMz[c])?"Recolher todos":"Expandir todos"}
 }
 const JAN_AC=[["mes","Mês"],["ano","Ano"],["12_meses","12 meses"],["24_meses_acumulado","24 meses"],["36_meses_acumulado","36 meses"],["60_meses_acumulado","60 meses"]];
+function retJanGrupo(elId,sel){
+  const J=JAN_ALL();
+  const cell=v=>v==null?`<td class="bm">–</td>`:`<td class="${v<0?"negt":""}">${pct(v)}</td>`;
+  let t=`<thead><tr><th>Carteira / Benchmark</th>${J.map(j=>`<th>${jHead(j)}</th>`).join("")}</tr></thead><tbody>`;
+  sel.forEach(p=>{const b=BENCH[p];
+    t+=`<tr class="rj-main"><td><i class="dot" style="background:${PERF_COLOR[p]}"></i>${lbl(p)}</td>${J.map(j=>cell(M.retOf(p,j.k))).join("")}</tr>`;
+    if(b)t+=`<tr class="bmr"><td class="sub">${b}</td>${J.map(j=>`<td>${pct(M.retOf(b,j.k))}</td>`).join("")}</tr>`});
+  document.getElementById(elId).innerHTML=t+"</tbody>";
+}
 const RJ={};
 function retJanTable(elId,rows){ // rows: [{nome,label,bench,strong}]
   RJ[elId]=rows;const comB=rows.filter(r=>r.bench);
@@ -633,7 +648,7 @@ function retJanTable(elId,rows){ // rows: [{nome,label,bench,strong}]
 /* ---- componentes compartilhados ---- */
 const TIPO_STD={"Classe":"#88A800","Ativo":"#00AAB5","Benchmark":"#B5B8B0","Objetivo de Retorno":"#4C4E4B","Perfil":"#88A800","Título":"#3F7D20"};
 const TIPO_LABEL={"Classe":"Classe de ativo","Ativo":"Fundo","Benchmark":"Benchmark","Objetivo de Retorno":"Objetivo de retorno","Título":"NTN-B da carteira (PU de mercado ANBIMA)"};
-const PPF={fmt:v=>pp(v)+"%",afmt:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:2}).format(v*100)};
+const PPF={fmt:v=>pp(v)+"%",afmt:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:2}).format(v*100)+"%"};
 function autoH(id,n,per=30,min=150){document.getElementById(id).style.height=Math.max(min,n*per+50)+"px"}
 function paItems(p,J,nivel){
   const pa=M.pa.filter(x=>x.perfil===p&&x.jan===J.pa);if(!pa.length)return null;
@@ -665,13 +680,14 @@ function renderTodos(){
   body.innerHTML=kpiTotal("Patrimônio · Todos os planos",G.map(g=>({label:g.label,v:sum(g.perfis,plOf),color:g.color,key:g.key,sub:g.key==="CD"?"5 perfis":g.key==="PGA"?"PGA BD e PGA CD":""})))+`
   <h2 class="st2">Alocação</h2>
   <div class="card"><h3>Alocação por Classe de Ativo</h3><div class="hint">% do patrimônio de cada plano</div><div class="legend" id="pp_legAloc"></div><div id="pp_aloc" class="chart"></div></div>
-  <div class="card sec"><div class="cardhead"><div><h3>Alocação por Classe e Ativo</h3></div><div class="ctl"><button class="chip" id="btnMz">Expandir todos</button></div></div><div class="tscroll"><table id="pp_matriz"></table></div></div>
+  <div class="card sec"><div class="cardhead"><div><h3>Alocação por Classe e Ativo</h3><div class="hint">Valores em R$</div></div><div class="ctl"><button class="chip" id="btnMz">Expandir todos</button></div></div><div class="tscroll"><table id="pp_matriz"></table></div></div>
   <h2 class="st2">Desempenho</h2>
-  <div class="card"><h3>Performance Attribution por Carteira · ${J_().label}</h3><div class="hint">Contribuição de cada classe de ativo para o retorno (%)</div><div class="legend" id="pp_legPAc"></div><div id="pp_pac" class="chart"></div></div>
+  <div class="card"><h3>Retorno por Janela · Carteiras e Benchmarks</h3><div class="tscroll"><table id="pp_rjg" class="trj"></table></div></div>
+  <div class="card sec"><h3>Performance Attribution · ${J_().label}</h3><div class="hint">Contribuição de cada classe de ativo para o retorno (%)</div><div class="legend" id="pp_legPAc"></div><div id="pp_pac" class="chart"></div></div>
   <div class="card sec"><div class="cardhead"><div><h3>Retorno × Volatilidade · ${JANELAS.find(x=>x.k===volKey(J_().k)).label}</h3></div></div><div class="legend" id="pp_legRisco"></div><div id="pp_risco" class="chart" style="height:440px"></div></div>`;
   body.querySelectorAll(".kt-part.sel").forEach(el=>el.onclick=()=>{S.fPlano=el.dataset.p;S.fPerfil=PLANOS[S.fPlano].length===1?PLANOS[S.fPlano][0]:null;renderPlanos()});
   alocStack("pp_aloc","pp_legAloc",G);matriz("pp_matriz",G);
-  {const all=PLANOS.Todos;paChart("pp_pac","pp_legPAc",all,J_());risco(all)}
+  {const all=PLANOS.Todos;retJanGrupo("pp_rjg",all);paChart("pp_pac","pp_legPAc",all,J_());risco(all)}
 }
 
 /* ---- Planos e Perfis: várias carteiras ---- */
@@ -681,20 +697,19 @@ function renderGrupo(sel){
   <h2 class="st2">Alocação</h2>
   <div class="card"><h3>Alocação por Classe de Ativo</h3><div class="hint">% do patrimônio de cada carteira</div><div class="legend" id="pp_legAloc"></div><div id="pp_aloc" class="chart"></div></div>
   ${cds.length?`<div class="card sec"><div class="cardhead"><div><h3>Limite para Rebalanceamento</h3></div><div class="ctl chips" id="chipBanda"></div></div><div class="legend"><span><i class="dot" style="background:#DDE8B8"></i>Banda</span><span><i class="dot" style="background:var(--ink);width:3px"></i>Alvo</span><span><i class="dot" style="background:#888;border-radius:50%"></i>Atual</span></div><div id="limPerfis" class="limcols"></div></div>`:""}
-  <div class="card sec"><div class="cardhead"><div><h3>Alocação por Classe e Ativo</h3></div><div class="ctl"><button class="chip" id="btnMz">Expandir todos</button></div></div><div class="tscroll"><table id="pp_matriz"></table></div></div>
+  <div class="card sec"><div class="cardhead"><div><h3>Alocação por Classe e Ativo</h3><div class="hint">Valores em R$</div></div><div class="ctl"><button class="chip" id="btnMz">Expandir todos</button></div></div><div class="tscroll"><table id="pp_matriz"></table></div></div>
   <h2 class="st2">Desempenho</h2>
-  <div class="card"><div class="cardhead"><div><h3>Performance Attribution · ${J.label}</h3></div><div class="ctl">${nivelChips()}</div></div><div class="tscroll"><table id="pp_pa"></table></div></div>
-  <div class="card sec"><h3>Performance Attribution por Carteira · ${J.label}</h3><div class="hint">Contribuição de cada classe de ativo para o retorno (%)</div><div class="legend" id="pp_legPAc"></div><div id="pp_pac" class="chart"></div></div>
+  <div class="card"><h3>Retorno por Janela · Carteiras e Benchmarks</h3><div class="tscroll"><table id="pp_rjg" class="trj"></table></div></div>
+  <div class="card sec"><h3>Performance Attribution · ${J.label}</h3><div class="hint">Contribuição de cada classe de ativo para o retorno (%)</div><div class="legend" id="pp_legPAc"></div><div id="pp_pac" class="chart"></div></div>
   <div class="card sec"><div class="cardhead"><div><h3>Retorno × Volatilidade · ${JANELAS.find(x=>x.k===volKey(J.k)).label}</h3></div></div><div class="legend" id="pp_legRisco"></div><div id="pp_risco" class="chart" style="height:440px"></div></div>
   <h2 class="st2">Histórico</h2>
   ${histCard("pp_hist","Retorno Acumulado","")}
   <div class="card sec"><h3>Retorno Mensal · Últimos 12 Meses</h3><div class="tscroll"><table id="pp_t12" class="tmes"></table></div></div>`;
   body.querySelectorAll(".kt-part.sel").forEach(k=>k.onclick=()=>{const p=k.dataset.p;S.fPlano=Object.keys(PLANOS).find(x=>x!=="Todos"&&PLANOS[x].includes(p));S.fPerfil=p;renderPlanos();scrollTo({top:0,behavior:"smooth"})});
-  bindNivel(body,()=>paTabela(sel,J,body));
   alocStack("pp_aloc","pp_legAloc",sel.map(p=>({label:lbl(p),perfis:[p]})));
   if(cds.length)limites(cds);
   matriz("pp_matriz",sel.map(p=>({label:lbl(p),perfis:[p]})));
-  paTabela(sel,J,body);
+  retJanGrupo("pp_rjg",sel);
   paChart("pp_pac","pp_legPAc",sel,J);
   risco(sel);
   {const ls=sel.map(p=>({nome:p,label:lbl(p),color:PERF_COLOR[p],w:2.4,bench:BENCH[p],benchLabel:`${BENCH[p]} (${lbl(p)})`}));
@@ -714,7 +729,7 @@ function paChart(id,legId,sel,J){
     xAxis:{type:"value",...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:2}).format(v*100)+"%"}},
     yAxis:{type:"category",inverse:true,data:cat,...axisCat,axisLabel:{fontSize:16,fontWeight:600,color:"#2E2E2E"}},
     series:cs.map(c=>({name:cl(c),type:"bar",stack:"pa",barWidth:24,itemStyle:{color:CLASS_COLOR[c],borderColor:"#fff",borderWidth:1},
-      label:{show:true,fontSize:13.5,color:["Renda Variável Local","Outros","RF Soberana"].includes(c)?"#2E2E2E":"#fff",formatter:p=>Math.abs(p.value)>=.004?(p.value>0?"+":"")+pp(p.value):""},
+      label:{show:true,fontSize:13.5,color:["Renda Variável Local","Outros","RF Soberana"].includes(c)?"#2E2E2E":"#fff",formatter:p=>Math.abs(p.value)>=.004?(p.value>0?"+":"")+pp(p.value)+"%":""},
       data:sel.map(p=>{const i=(data[p]||[]).find(x=>x.c===c);return i?i.v:null})}))});
 }
 function paTabela(sel,J,root){
@@ -843,7 +858,7 @@ function waterfall(id,items,total,totLabel="Retorno da carteira"){
   names.push(totLabel);baseD.push(0);valD.push({value:total,signed:total,itemStyle:{color:"#2E2E2E",borderRadius:2}});
   chart(id,{...base,grid:{left:8,right:64,top:6,bottom:6,containLabel:true},
     tooltip:{...base.tooltip,formatter:p=>p.seriesIndex?`${p.name}<br><b>${(p.data.signed>=0&&p.dataIndex<items.length?"+":"")+pp(p.data.signed)}%</b>`:""},
-    xAxis:{type:"value",...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>nf(1).format(v*100)}},
+    xAxis:{type:"value",...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>nf(1).format(v*100)+"%"}},
     yAxis:{type:"category",inverse:true,data:names,...axisCat},
     series:[{type:"bar",stack:"w",data:baseD,itemStyle:{color:"transparent"},silent:true,barMaxWidth:18},
       {type:"bar",stack:"w",data:valD,barMaxWidth:18,label:{show:true,position:"right",fontSize:14.5,color:"#2E2E2E",formatter:p=>(p.data.signed>=0&&p.dataIndex<items.length?"+":"")+pp(p.data.signed)+"%"}}]});
@@ -912,7 +927,7 @@ function renderClasses(){
   {const fundosH=lst.filter(a=>a.tipo==="Ativo"&&!a.nome.includes("[USD]")).map(a=>a.nome);const tones=["#00AAB5","#5FC4CB","#007E86","#9ADCE0"];
    const ls=[{nome:C,color:TIPO_STD.Classe,w:2.8}];fundosH.forEach((f,i)=>{if(f!==C&&histOf(f))ls.push({nome:f,color:tones[i%tones.length],w:1.6})});
    if(histOf(b))ls.push({nome:b,color:"#9C9E9B",w:1.8});if(OBJETIVO[C])ls.push({nome:OBJETIVO[C],color:"#4C4E4B",dash:"dashed",w:1.4});
-   lineAcum("cl_hist",ls,J.k);tabelaMensal("cl_tmes",C,histOf(b)?b:null,C,["RF Global","RV Global"].includes(C)?["Dólar (PTAXV)"]:[]);}
+   lineAcum("cl_hist",ls,J.k);tabelaMensal("cl_tmes",C,histOf(b)?b:null,C,["RF Global","RV Global"].includes(C)?["Dólar (PTAXV)"]:[],0,true);}
   if(pa.length){const it=pa.map(x=>({name:x.ativo,v:x.v,color:/^NTN-B/.test(x.ativo)?"#3F7D20":/^LFT/.test(x.ativo)?"#4FA3E0":/Compromissada/.test(x.ativo)?"#9C9E9B":CLASS_COLOR.Outros})).sort((a,b)=>(a.name==="Outros")-(b.name==="Outros")||venc(a.name)-venc(b.name)||a.name.localeCompare(b.name));
     autoH("cl_pa",it.length+1,28,170);hbar("cl_pa",[...it,{name:"Retorno do fundo",v:M.retOf(fundoPA,J.k)??sum(it,i=>i.v),color:"#2E2E2E"}],PPF);}
 }
