@@ -470,9 +470,9 @@ function lineAcum(id,lines,k,modo){
   const el=document.getElementById(id);
   if(!ser.length){noData(id,"Sem histórico para este período");return false}
   if(!charts[id])el.innerHTML="";
-  chart(id,{...base,grid:{left:48,right:20,top:16,bottom:34,containLabel:true},
+  chart(id,{...base,grid:{left:48,right:20,top:16,bottom:8,containLabel:true},
     tooltip:{...base.tooltip,trigger:"axis",order:"seriesAsc",valueFormatter:v=>v==null?"–":modo==="exc"?relTxt(v):pct(v)},
-    xAxis:{type:"category",boundaryGap:false,data:cats,name:"Data",nameLocation:"middle",nameGap:30,nameTextStyle:{color:"#5A5C58",fontSize:14,fontWeight:600},...axisCat,axisLabel:{...axisCat.axisLabel,fontSize:14,interval:n>36?11:n>24?5:n>12?2:0}},
+    xAxis:{type:"category",boundaryGap:false,data:cats,...axisCat,axisLabel:{...axisCat.axisLabel,fontSize:14,interval:n>36?11:n>24?5:n>12?2:0}},
     yAxis:{type:"value",name:modo==="exc"?"Diferença relativa acumulada (%)":"Retorno acumulado (%)",nameLocation:"middle",nameGap:52,nameTextStyle:{color:"#5A5C58",fontSize:14,fontWeight:600},...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:1}).format(v*100)+"%"}},
     series:ser});
   return true;
@@ -607,7 +607,7 @@ function alocStack(id,legId,rows){ // rows: [{label, perfis}]
   const order=CLASS_ORDER.filter(c=>present.has(c));
   legendHTML(legId,order.map(c=>[cl(c),CLASS_COLOR[c]]));autoH(id,rows.length,44,140);
   chart(id,{...base,grid:{left:8,right:24,top:6,bottom:6,containLabel:true},tooltip:{...base.tooltip,formatter:p=>`${p.name} · ${p.seriesName}<br><b>${pct(p.value,1)}</b>`},
-    xAxis:{type:"value",min:0,max:1,...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>pct(v,0)}},yAxis:{type:"category",inverse:true,data:rows.map(r=>r.label),...axisCat,axisLabel:{fontSize:17,fontWeight:600,color:"#2E2E2E"}},
+    xAxis:{type:"value",min:0,max:1,show:false},yAxis:{type:"category",inverse:true,data:rows.map(r=>r.label),...axisCat,axisLabel:{fontSize:17,fontWeight:600,color:"#2E2E2E"}},
     series:order.map(c=>({name:cl(c),type:"bar",stack:"a",barWidth:24,itemStyle:{color:CLASS_COLOR[c],borderColor:"#fff",borderWidth:1},
       label:{show:true,fontSize:15.5,color:["Renda Variável Local","Outros","RF Soberana"].includes(c)?"#2E2E2E":"#fff",formatter:p=>p.value>=(innerWidth<640?.12:.05)?pct(p.value,innerWidth<640?0:1):""},
       data:mat.map(m=>Math.max(0,m[c]||0))}))});
@@ -673,7 +673,7 @@ function vencChart(id,legId,tit){
   chart(id,{...base,tooltip:{...base.tooltip,trigger:"axis",axisPointer:{type:"shadow"},formatter:ps=>{const y=ps[0].name,t=porAno[anos.indexOf(+y)];return t?`<b>${y}</b> · R$ ${mi(t)} mi (${pct(t/tot,1)})<br>`+ps.filter(p=>p.value).map(p=>`${p.marker}${p.seriesName}: R$ ${mi(p.value)} mi`).join("<br>"):`${y}: sem vencimento`}},
     grid:{left:8,right:8,top:24,bottom:6,containLabel:true},
     xAxis:{type:"category",data:anos,...axisCat,axisLabel:{...axisCat.axisLabel,fontWeight:600,color:"#2E2E2E"}},
-    yAxis:{type:"value",...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>mi(v,0)}},
+    yAxis:{type:"value",name:"R$ milhões",nameTextStyle:{color:"#5A5C58",fontSize:14,fontWeight:600,align:"left"},...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>mi(v,0)}},
     series:ser.map((s,i)=>({name:nm(s),type:"bar",stack:"v",barCategoryGap:"38%",itemStyle:{color:pal[s]||"#888",borderColor:"#fff",borderWidth:1},
       label:i===ser.length-1?{show:true,position:"top",fontSize:13,color:"#4C4E4B",formatter:p=>porAno[p.dataIndex]/tot>=.03?pct(porAno[p.dataIndex]/tot,0):""}:undefined,
       data:anos.map((y,k)=>{const v=sum(tit.filter(t=>t.serie===s&&t.venc.getUTCFullYear()===y),t=>t.valor);return v||(i===ser.length-1&&porAno[k]?0:null)})}))});
@@ -788,7 +788,7 @@ function renderPerfilUnico(p){
   r.forEach(x=>{const c=x.ativo?x.ativo.classe:"Outros",n=x.ativo?(x.ativo.tipo==="Classe"?cl(c):x.ativo.nome):"Outros";if(!g.has(n))g.set(n,{c,v:0});g.get(n).v+=x.valor});
   const comp=[...g.entries()].filter(([,o])=>Math.abs(o.v/pl)>=5e-4).sort((a,b)=>CLASS_ORDER.indexOf(a[1].c)-CLASS_ORDER.indexOf(b[1].c)||b[1].v-a[1].v);
   if(!isBD){autoH("pp_comp",comp.length,34,140);
-  hbar("pp_comp",comp.map(([n,o])=>({name:n,v:o.v/pl,color:CLASS_COLOR[o.c],cls:cl(o.c),raw:o.v})),{eixo:"Peso na carteira (% do PL)",fmt:v=>pct(v,1),tip:i=>`${i.name}<br>${i.cls}<br><b>${pct(i.v,1)}</b> · ${brl(i.raw)}`});}
+  hbar("pp_comp",comp.map(([n,o])=>({name:n,v:o.v/pl,color:CLASS_COLOR[o.c],cls:cl(o.c),raw:o.v})),{fmt:v=>pct(v,1),tip:i=>`${i.name}<br>${i.cls}<br><b>${pct(i.v,1)}</b> · ${brl(i.raw)}`});}
   if(e)limites([p]);
   if(isBD){vencChart("pp_venc","pp_legVenc",tit);const pal={"NTN-B":"#3F7D20","LFT":"#4FA3E0","NTN-O":"#FFC000"};const gs=groupSum(tit,t=>t.serie,t=>t.valor);
     donut("pp_tit",[...gs.entries()].map(([n,v])=>({name:n,value:v,color:pal[n]||"#888"})),sum(tit,t=>t.valor))}
@@ -929,7 +929,7 @@ function renderClasses(){
   const leg=it=>[...new Set(it.map(i=>i.t))].map(t=>[TIPO_LABEL[t],TIPO_STD[t]]);
   const n=Math.max(retI.length,volI.length);
   legendHTML("cl_legRet",leg(retI));autoH("cl_ret",n,32,170);retI.length?hbar("cl_ret",retI):noData("cl_ret","Sem dados para a janela");
-  if(volI.length){legendHTML("cl_legVol",leg(volI));autoH("cl_vol",n,32,170);hbar("cl_vol",volI,{eixo:"Volatilidade (% a.a.)"})}else document.getElementById("cl_vol").closest(".card").style.display="none";
+  if(volI.length){legendHTML("cl_legVol",leg(volI));autoH("cl_vol",n,32,170);hbar("cl_vol",volI)}else document.getElementById("cl_vol").closest(".card").style.display="none";
   {const fundosH=lst.filter(a=>a.tipo==="Ativo"&&!a.nome.includes("[USD]")).map(a=>a.nome);const tones=["#00AAB5","#5FC4CB","#007E86","#9ADCE0"];
    const ls=[{nome:C,color:TIPO_STD.Classe,w:2.8}];fundosH.forEach((f,i)=>{if(f!==C&&histOf(f))ls.push({nome:f,color:tones[i%tones.length],w:1.6})});
    if(histOf(b))ls.push({nome:b,color:"#9C9E9B",w:1.8});if(OBJETIVO[C])ls.push({nome:OBJETIVO[C],color:"#4C4E4B",dash:"dashed",w:1.4});
