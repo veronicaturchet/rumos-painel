@@ -366,7 +366,7 @@ function miniAloc(perfis){
 }
 function retCells(nome,bench){return JAN_ALL().map(j=>{const v=nome?M.retOf(nome,j.k):null;const bv=bench?M.retOf(bench,j.k):null;
   if(v==null)return `<td class="bm">–</td>`;const d=bv==null?null:Math.round(rel(v,bv)*1e4)/1e4;
-  return `<td class="cell2"><b class="${v<0?"negt":""}">${pct(v)}</b>${d==null?(bench?`<span class="delta nil">bench. s/ dado</span>`:`<span class="delta nil">&nbsp;</span>`):`<span class="delta ${d>0?"pos":d<0?"neg":"nil"}">${d>0?"+":""}${pp(d)}%</span>`}</td>`}).join("")}
+  return `<td class="cell2"><b class="${v<0?"negt":""}">${pct(v)}</b>${d==null?(bench?`<span class="delta nil">s/ dado</span>`:`<span class="delta nil">&nbsp;</span>`):`<span class="delta ${d>0?"pos":d<0?"neg":"nil"}">${d>0?"+":""}${pp(d)}%</span>`}</td>`}).join("")}
 function renderResumo(){
   const pl=pp_=>sum(M.carteiras.filter(x=>x.plano===pp_&&x.perfil),x=>x.valor);
   const cd=pl("CD"),bd=pl("BD"),pga=pl("PGA"),tot=cd+bd+pga;
@@ -385,7 +385,7 @@ function renderResumo(){
   document.getElementById("tblResumo").innerHTML=h+"</tbody>";
   document.querySelectorAll("#tblResumo tr.pl").forEach(tr=>tr.querySelector(".tg").onclick=ev=>{ev.stopPropagation();const g=tr.dataset.g;S.openPl[g]=S.openPl[g]===false;renderResumo()});
   document.querySelectorAll("#tblResumo tr.go").forEach(tr=>tr.onclick=()=>{const p=tr.dataset.p;S.fPlano=Object.keys(PLANOS).find(x=>x!=="Todos"&&PLANOS[x].includes(p));S.fPerfil=p;show("planos");scrollTo({top:0})});
-  void `Abaixo de cada retorno, a diferença relativa para o benchmark da carteira: (1 + retorno) / (1 + benchmark) − 1. Os benchmarks compostos do CD 15, CD 30 e CD 50 são divulgados com defasagem: quando ainda não há dado para a janela, aparece "bench. s/ dado". Enquadramento: banda diária ±${BANDAS.diario*100}% e trimestral ±${BANDAS.trimestral*100}% sobre a alocação-alvo por classe. Clique num perfil para ver o detalhe.`;
+  void `Abaixo de cada retorno, a diferença relativa para o benchmark da carteira: (1 + retorno) / (1 + benchmark) − 1. Os benchmarks compostos do CD 15, CD 30 e CD 50 são divulgados com defasagem: quando ainda não há dado para a janela, aparece "s/ dado". Enquadramento: banda diária ±${BANDAS.diario*100}% e trimestral ±${BANDAS.trimestral*100}% sobre a alocação-alvo por classe. Clique num perfil para ver o detalhe.`;
   // tabela 2: classes (expansíveis) com fundos e benchmarks
   const excl=["Itaú Soberano","Pimco Income","Blackrock","MStar Barclays Global (BRL)"];
   const SC={};J.forEach(j=>{const ds=ATIVOS.filter(a=>CLASSES_CD.includes(a.classe)&&!excl.includes(a.nome)).map(a=>{const b=benchOf(a),v=M.retOf(a.nome,j.k),bv=b?M.retOf(b,j.k):null;return v!=null&&bv!=null?Math.abs(v-bv):0});SC[j.k]=Math.max(...ds,1e-4)});
@@ -415,7 +415,7 @@ function cmpList(id,jan){
   document.getElementById(id).innerHTML=rows.map((r,i)=>{const m=r.list[0],b=r.list[1];
     const bars=r.list.map(x=>x.v==null?"":`<div class="b" style="margin-left:${x.v>=0?Z:Z-W(x.v)}%;width:${W(x.v)}%;background:${x.c}"><span>${pct(x.v)}</span></div>`).join("");
     const d=m.v!=null&&b.v!=null?m.v-b.v:null;
-    return `${i?'<div class="sep"></div>':""}<div class="nm">${r.cl}<small>vs ${b.n}${OBJETIVO[r.cl]?` · obj. ${OBJETIVO[r.cl]}`:""}</small></div><div class="bars"><div class="zero" style="left:${Z}%"></div>${bars}</div><div class="dl" style="color:${d==null?"var(--ink-3)":d>=0?"var(--ok)":"var(--bad)"}">${d==null?'<span style="font-weight:400;font-size:13px">bench. sem dado</span>':(d>=0?"+":"")+pp(d)+" p.p."}</div>`}).join("");
+    return `${i?'<div class="sep"></div>':""}<div class="nm">${r.cl}<small>vs ${b.n}${OBJETIVO[r.cl]?` · obj. ${OBJETIVO[r.cl]}`:""}</small></div><div class="bars"><div class="zero" style="left:${Z}%"></div>${bars}</div><div class="dl" style="color:${d==null?"var(--ink-3)":d>=0?"var(--ok)":"var(--bad)"}">${d==null?'<span style="font-weight:400;font-size:13px">bench. sem dado</span>':(d>=0?"+":"")+pp(d)+"%"}</div>`}).join("");
 }
 
 /* ===== Histórico mensal (base Para_Retorno Mensal) ===== */
@@ -619,7 +619,7 @@ function retJanTable(elId,rows){ // rows: [{nome,label,bench,strong}]
 /* ---- componentes compartilhados ---- */
 const TIPO_STD={"Classe":"#88A800","Ativo":"#00AAB5","Benchmark":"#B5B8B0","Objetivo de Retorno":"#4C4E4B","Perfil":"#88A800","Título":"#3F7D20"};
 const TIPO_LABEL={"Classe":"Classe de ativo","Ativo":"Fundo","Benchmark":"Benchmark","Objetivo de Retorno":"Objetivo de retorno","Título":"NTN-B da carteira (PU de mercado ANBIMA)"};
-const PPF={fmt:v=>pp(v)+" p.p.",afmt:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:2}).format(v*100)};
+const PPF={fmt:v=>pp(v)+"%",afmt:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:2}).format(v*100)};
 function autoH(id,n,per=30,min=150){document.getElementById(id).style.height=Math.max(min,n*per+50)+"px"}
 function paItems(p,J,nivel){
   const pa=M.pa.filter(x=>x.perfil===p&&x.jan===J.pa);if(!pa.length)return null;
@@ -804,11 +804,11 @@ function waterfall(id,items,total,totLabel="Retorno da carteira"){
   items.forEach(i=>{names.push(i.name);const start=cum;cum+=i.v;baseD.push(Math.min(start,cum));valD.push({value:Math.abs(i.v),signed:i.v,itemStyle:{color:i.color,borderRadius:2}})});
   names.push(totLabel);baseD.push(0);valD.push({value:total,signed:total,itemStyle:{color:"#2E2E2E",borderRadius:2}});
   chart(id,{...base,grid:{left:8,right:64,top:6,bottom:6,containLabel:true},
-    tooltip:{...base.tooltip,formatter:p=>p.seriesIndex?`${p.name}<br><b>${(p.data.signed>=0&&p.dataIndex<items.length?"+":"")+pp(p.data.signed)} p.p.</b>`:""},
+    tooltip:{...base.tooltip,formatter:p=>p.seriesIndex?`${p.name}<br><b>${(p.data.signed>=0&&p.dataIndex<items.length?"+":"")+pp(p.data.signed)}%</b>`:""},
     xAxis:{type:"value",...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>nf(1).format(v*100)}},
     yAxis:{type:"category",inverse:true,data:names,...axisCat},
     series:[{type:"bar",stack:"w",data:baseD,itemStyle:{color:"transparent"},silent:true,barMaxWidth:18},
-      {type:"bar",stack:"w",data:valD,barMaxWidth:18,label:{show:true,position:"right",fontSize:14.5,color:"#2E2E2E",formatter:p=>(p.data.signed>=0&&p.dataIndex<items.length?"+":"")+pp(p.data.signed)+" p.p."}}]});
+      {type:"bar",stack:"w",data:valD,barMaxWidth:18,label:{show:true,position:"right",fontSize:14.5,color:"#2E2E2E",formatter:p=>(p.data.signed>=0&&p.dataIndex<items.length?"+":"")+pp(p.data.signed)+"%"}}]});
 }
 function noData(id,msg){const c=charts[id];if(c){c.dispose();delete charts[id]}document.getElementById(id).innerHTML=`<div class="empty">${msg}</div>`}
 
@@ -850,7 +850,7 @@ function renderClasses(){
     <div class="card"><h3>Retorno</h3><div class="hint">${J.label}</div><div class="legend" id="cl_legRet"></div><div id="cl_ret" class="chart"></div></div>
     <div class="card"><h3>Volatilidade</h3><div class="hint">Anualizada · ${JANELAS.find(x=>x.k===volKey(J.k)).label}</div><div class="legend" id="cl_legVol"></div><div id="cl_vol" class="chart"></div></div>
   </div>
-  ${pa.length?`<div class="card sec"><h3>Performance Attribution · ${fundoPA}</h3><div class="hint">Contribuição de cada ativo do fundo para o retorno (p.p.) · ${J.label}</div><div id="cl_pa" class="chart"></div></div>`:""}
+  ${pa.length?`<div class="card sec"><h3>Performance Attribution · ${fundoPA}</h3><div class="hint">Contribuição de cada ativo do fundo para o retorno (%) · ${J.label}</div><div id="cl_pa" class="chart"></div></div>`:""}
   <h2 class="st2">Histórico</h2>
   ${histCard("cl_hist","Retorno Acumulado","classe, fundos e benchmark")}
   ${tabCard("cl_tmes","Rentabilidade Mensal",`% no mês · comparação com ${b}${["RF Global","RV Global"].includes(C)?" · inclui a variação do dólar (PTAX)":""}`)}
