@@ -340,13 +340,13 @@ const axisCat={axisLine:{lineStyle:{color:"#D5D8CF"}},axisTick:{show:false},axis
 const axisVal={splitLine:{lineStyle:{color:"#EEF0EA"}},axisLabel:{color:"#7A7C78",fontSize:14}};
 
 // barras horizontais (itens = {name,v,color,group?})
-function hbar(id,items,{fmt=v=>pct(v),afmt,tip}={}){
+function hbar(id,items,{fmt=v=>pct(v),afmt,tip,eixo}={}){
   afmt=afmt||(v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:2}).format(v*100)+"%");
   const names=items.map(i=>i.name).reverse(), data=items.map(i=>({value:i.v,itemStyle:{color:i.color,borderRadius:i.v>=0?[0,3,3,0]:[3,0,0,3]},label:i.strong?{position:"right",fontWeight:800,fontSize:16}:{position:"right"}})).reverse();
   const strongSet=new Set(items.filter(i=>i.strong).map(i=>i.name));
-  chart(id,{...base,grid:{left:8,right:56,top:6,bottom:6,containLabel:true},
+  chart(id,{...base,grid:{left:8,right:56,top:6,bottom:eixo?38:6,containLabel:true},
     tooltip:{...base.tooltip,formatter:p=>tip?tip(items[items.length-1-p.dataIndex]):`${p.name}<br><b>${fmt(p.value)}</b>`},
-    xAxis:{type:"value",splitNumber:4,min:v=>v.min<0?v.min-(v.max-v.min)*.04:0,...axisVal,axisLabel:{...axisVal.axisLabel,showMinLabel:!items.some(i=>i.v<0),formatter:v=>afmt(v)}},
+    xAxis:{type:"value",show:!!eixo,name:eixo||"",nameLocation:"middle",nameGap:30,nameTextStyle:{color:"#5A5C58",fontSize:14,fontWeight:600},splitNumber:4,min:v=>v.min<0?v.min-(v.max-v.min)*.04:0,...axisVal,axisLabel:{...axisVal.axisLabel,showMinLabel:!items.some(i=>i.v<0),formatter:v=>afmt(v)}},
     yAxis:{type:"category",data:names,...axisCat,axisLabel:{...axisCat.axisLabel,formatter:v=>strongSet.has(v)?`{b|${v}}`:v,rich:{b:{fontWeight:800,fontSize:16,color:"#000"}}}},
     series:[{type:"bar",data,barMaxWidth:16,label:{show:true,fontSize:14.5,color:"#2E2E2E",formatter:p=>fmt(p.value)}}]});
 }
@@ -468,10 +468,10 @@ function lineAcum(id,lines,k,modo){
   const el=document.getElementById(id);
   if(!ser.length){noData(id,"Sem histórico para este período");return false}
   if(!charts[id])el.innerHTML="";
-  chart(id,{...base,grid:{left:8,right:20,top:16,bottom:8,containLabel:true},
+  chart(id,{...base,grid:{left:48,right:20,top:16,bottom:34,containLabel:true},
     tooltip:{...base.tooltip,trigger:"axis",order:"seriesAsc",valueFormatter:v=>v==null?"–":modo==="exc"?relTxt(v):pct(v)},
-    xAxis:{type:"category",boundaryGap:false,data:cats,...axisCat,axisLabel:{...axisCat.axisLabel,fontSize:14,interval:n>36?11:n>24?5:n>12?2:0}},
-    yAxis:{type:"value",...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:1}).format(v*100)+"%"}},
+    xAxis:{type:"category",boundaryGap:false,data:cats,name:"Data",nameLocation:"middle",nameGap:30,nameTextStyle:{color:"#5A5C58",fontSize:14,fontWeight:600},...axisCat,axisLabel:{...axisCat.axisLabel,fontSize:14,interval:n>36?11:n>24?5:n>12?2:0}},
+    yAxis:{type:"value",name:modo==="exc"?"Diferença relativa acumulada (%)":"Retorno acumulado (%)",nameLocation:"middle",nameGap:52,nameTextStyle:{color:"#5A5C58",fontSize:14,fontWeight:600},...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:1}).format(v*100)+"%"}},
     series:ser});
   return true;
 }
@@ -730,8 +730,8 @@ function paChart(id,legId,sel,J){
   const cat=sel.map(lbl);
   chart(id,{...base,grid:{left:8,right:30,top:6,bottom:6,containLabel:true},
     tooltip:{...base.tooltip,formatter:p=>`${p.name} · ${p.seriesName}<br><b>${(p.value>0?"+":"")+pp(p.value)}%</b>`},
-    xAxis:{type:"value",...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:2}).format(v*100)+"%"}},
-    yAxis:{type:"category",inverse:true,data:cat,...axisCat,axisLabel:{formatter:(v,i)=>`{n|${v}}{r|${pct(M.retOf(sel[i],J.k))}}`,rich:{n:{width:110,align:"left",fontSize:16,fontWeight:600,color:"#2E2E2E"},r:{width:78,align:"right",fontSize:16,fontWeight:800,color:"#000"}}}},
+    xAxis:{type:"value",show:false},
+    yAxis:{type:"category",inverse:true,data:cat,...axisCat,axisLabel:{formatter:(v,i)=>`{n|${v}}{r|${pct(M.retOf(sel[i],J.k))}}`,rich:{n:{width:110,align:"left",fontSize:16,fontWeight:600,color:"#2E2E2E"},r:{width:62,align:"center",fontSize:15,fontWeight:800,color:"#000",backgroundColor:"#E9EDE2",borderRadius:4,padding:[4,6,4,6]}}}},
     series:cs.map(c=>({name:cl(c),type:"bar",stack:"pa",barWidth:24,itemStyle:{color:CLASS_COLOR[c],borderColor:"#fff",borderWidth:1},
       label:{show:true,fontSize:13.5,color:["Renda Variável Local","Outros","RF Soberana"].includes(c)?"#2E2E2E":"#fff",formatter:p=>Math.abs(p.value)>=.004?(p.value>0?"+":"")+pp(p.value)+"%":""},
       data:sel.map(p=>{const i=(data[p]||[]).find(x=>x.c===c);return i?i.v:null})}))});
@@ -786,7 +786,7 @@ function renderPerfilUnico(p){
   r.forEach(x=>{const c=x.ativo?x.ativo.classe:"Outros",n=x.ativo?(x.ativo.tipo==="Classe"?cl(c):x.ativo.nome):"Outros";if(!g.has(n))g.set(n,{c,v:0});g.get(n).v+=x.valor});
   const comp=[...g.entries()].filter(([,o])=>Math.abs(o.v/pl)>=5e-4).sort((a,b)=>CLASS_ORDER.indexOf(a[1].c)-CLASS_ORDER.indexOf(b[1].c)||b[1].v-a[1].v);
   if(!isBD){autoH("pp_comp",comp.length,34,140);
-  hbar("pp_comp",comp.map(([n,o])=>({name:n,v:o.v/pl,color:CLASS_COLOR[o.c],cls:cl(o.c),raw:o.v})),{fmt:v=>pct(v,1),tip:i=>`${i.name}<br>${i.cls}<br><b>${pct(i.v,1)}</b> · ${brl(i.raw)}`});}
+  hbar("pp_comp",comp.map(([n,o])=>({name:n,v:o.v/pl,color:CLASS_COLOR[o.c],cls:cl(o.c),raw:o.v})),{eixo:"Peso na carteira (% do PL)",fmt:v=>pct(v,1),tip:i=>`${i.name}<br>${i.cls}<br><b>${pct(i.v,1)}</b> · ${brl(i.raw)}`});}
   if(e)limites([p]);
   if(isBD){vencChart("pp_venc","pp_legVenc",tit);const pal={"NTN-B":"#3F7D20","LFT":"#4FA3E0","NTN-O":"#FFC000"};const gs=groupSum(tit,t=>t.serie,t=>t.valor);
     donut("pp_tit",[...gs.entries()].map(([n,v])=>({name:n,value:v,color:pal[n]||"#888"})),sum(tit,t=>t.valor))}
@@ -818,10 +818,10 @@ function risco(sel){
   const bms=new Set(sel.map(p=>BENCH[p]).filter(Boolean));if(temCD)CLASSES_CD.forEach(c=>bms.add(BENCH[c]));if(!bms.size)bms.add("CDI");
   [...bms].forEach(b=>add(b,"Benchmarks","#B5B8B0","triangle"));
   legendHTML("pp_legRisco",[["Carteiras (círculo)","#88A800"]].concat(temCD?[["Classes de ativo (losango)","#00AAB5"]]:[]).concat([["Benchmarks (triângulo)","#B5B8B0"]]));
-  chart("pp_risco",{...base,grid:{left:12,right:40,top:34,bottom:36,containLabel:true},
+  chart("pp_risco",{...base,grid:{left:50,right:40,top:34,bottom:44,containLabel:true},
     tooltip:{...base.tooltip,formatter:p=>{const d=p.data.d;return `<b>${d.nome}</b><br>Retorno ${pct(d.r)}<br>Volatilidade ${pct(d.vo)}`}},
-    xAxis:{type:"value",min:0,name:"Volatilidade (a.a.)",nameLocation:"middle",nameGap:26,...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:Math.abs(v*100)<0.1?3:2}).format(v*100)+"%"}},
-    yAxis:{type:"value",name:"Retorno",scale:true,...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:Math.abs(v*100)<0.1?3:2}).format(v*100)+"%"}},
+    xAxis:{type:"value",min:0,name:"Volatilidade (% a.a.)",nameLocation:"middle",nameGap:30,nameTextStyle:{color:"#5A5C58",fontSize:14,fontWeight:600},...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:Math.abs(v*100)<0.1?3:2}).format(v*100)+"%"}},
+    yAxis:{type:"value",name:"Retorno (% no período)",nameLocation:"middle",nameGap:56,nameTextStyle:{color:"#5A5C58",fontSize:14,fontWeight:600},scale:true,...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:Math.abs(v*100)<0.1?3:2}).format(v*100)+"%"}},
     series:[{type:"scatter",label:{show:true,position:"inside",fontSize:14.5,formatter:p=>p.data.d.nome},
       data:pts.map(x=>({value:[x.vo,x.r],d:x,symbol:x.sym,symbolSize:x.grp==="Carteiras"?16:12,
         label:{fontWeight:x.grp==="Carteiras"?700:400,color:x.grp==="Benchmarks"?"#7A7C78":"#2E2E2E"},
@@ -862,7 +862,7 @@ function waterfall(id,items,total,totLabel="Retorno da carteira"){
   names.push(totLabel);baseD.push(0);valD.push({value:total,signed:total,itemStyle:{color:"#2E2E2E",borderRadius:2}});
   chart(id,{...base,grid:{left:8,right:64,top:6,bottom:6,containLabel:true},
     tooltip:{...base.tooltip,formatter:p=>p.seriesIndex?`${p.name}<br><b>${(p.data.signed>=0&&p.dataIndex<items.length?"+":"")+pp(p.data.signed)}%</b>`:""},
-    xAxis:{type:"value",...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>nf(1).format(v*100)+"%"}},
+    xAxis:{type:"value",show:false},
     yAxis:{type:"category",inverse:true,data:names,...axisCat},
     series:[{type:"bar",stack:"w",data:baseD,itemStyle:{color:"transparent"},silent:true,barMaxWidth:18},
       {type:"bar",stack:"w",data:valD,barMaxWidth:18,label:{show:true,position:"right",fontSize:14.5,color:"#2E2E2E",formatter:p=>(p.data.signed>=0&&p.dataIndex<items.length?"+":"")+pp(p.data.signed)+"%"}}]});
@@ -927,7 +927,7 @@ function renderClasses(){
   const leg=it=>[...new Set(it.map(i=>i.t))].map(t=>[TIPO_LABEL[t],TIPO_STD[t]]);
   const n=Math.max(retI.length,volI.length);
   legendHTML("cl_legRet",leg(retI));autoH("cl_ret",n,32,170);retI.length?hbar("cl_ret",retI):noData("cl_ret","Sem dados para a janela");
-  if(volI.length){legendHTML("cl_legVol",leg(volI));autoH("cl_vol",n,32,170);hbar("cl_vol",volI)}else document.getElementById("cl_vol").closest(".card").style.display="none";
+  if(volI.length){legendHTML("cl_legVol",leg(volI));autoH("cl_vol",n,32,170);hbar("cl_vol",volI,{eixo:"Volatilidade (% a.a.)"})}else document.getElementById("cl_vol").closest(".card").style.display="none";
   {const fundosH=lst.filter(a=>a.tipo==="Ativo"&&!a.nome.includes("[USD]")).map(a=>a.nome);const tones=["#00AAB5","#5FC4CB","#007E86","#9ADCE0"];
    const ls=[{nome:C,color:TIPO_STD.Classe,w:2.8}];fundosH.forEach((f,i)=>{if(f!==C&&histOf(f))ls.push({nome:f,color:tones[i%tones.length],w:1.6})});
    if(histOf(b))ls.push({nome:b,color:"#9C9E9B",w:1.8});if(OBJETIVO[C])ls.push({nome:OBJETIVO[C],color:"#4C4E4B",dash:"dashed",w:1.4});
