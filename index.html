@@ -769,7 +769,7 @@ function renderPerfilUnico(p){
     ${k("Patrimônio",brl(pl),PLANOS[plano].length>1?`${pct(pl/tp,1)} do ${PLANO_LABEL[plano]}`:"Plano BD")}
     ${k("Retorno · "+J.label,pct(v),b?(bv!=null?`${relTxt(rel(v,bv))} vs ${b} (${pct(bv)})`:`${b}: sem dado`):"Sem benchmark único")}
     ${k("Volatilidade · "+volLbl(J.k),pct(volOf(p,J.k)),b&&volOf(b,J.k)!=null?`${b}: ${pct(volOf(b,J.k))}`:volAc()?"acumulada no período":"anualizada")}
-    ${e?k("Limite de alocação PI",e.every(x=>x.trimestral)?"✓":"✘",`Diário ${e.every(x=>x.diario)?"✓":"✘"} · Trimestral ${e.every(x=>x.trimestral)?"✓":"✘"}`):""}
+    ${e?k("Limite de alocação PI",`<span style="font-size:22px">Diário ${e.every(x=>x.diario)?"✓":"✘"} · Trimestral ${e.every(x=>x.trimestral)?"✓":"✘"}</span>`,"&nbsp;"):""}
   </div>
   <h2 class="st2">Alocação</h2>
   ${isBD?`<div class="grid" style="grid-template-columns:1fr 2fr">
