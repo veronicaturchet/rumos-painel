@@ -201,6 +201,7 @@ tr.grp td:first-child{flex-wrap:wrap}.bname{flex-basis:100%}
     <div class="frow"><label>Plano</label><div class="chips" id="fPlano"></div></div>
     <div class="frow" id="fPerfilRow"><label>Perfil</label><div class="chips" id="fPerfil"></div></div>
     <div class="frow"><label>Retorno</label><div class="chips jchips"></div></div>
+    <div class="frow"><label>Volatilidade</label><div class="chips vchips"></div></div>
   </div>
   <div id="ppBody"></div>
 </section>
@@ -208,7 +209,8 @@ tr.grp td:first-child{flex-wrap:wrap}.bname{flex-basis:100%}
 <!-- 2. CLASSES -->
 <section class="view" id="v-classes">
   <div class="fbar card"><div class="frow"><label>Classe</label><div class="chips" id="chipClasse"></div></div>
-    <div class="frow"><label>Retorno</label><div class="chips jchips"></div></div></div>
+    <div class="frow"><label>Retorno</label><div class="chips jchips"></div></div>
+    <div class="frow"><label>Volatilidade</label><div class="chips vchips"></div></div></div>
   <div id="clBody"></div>
 </section>
 
@@ -279,11 +281,12 @@ function buildModel(B){
   const dataPos=carteiras.reduce((m,r)=>r.data&&(!m||r.data<m)?r.data:m,null);
 
   // Para_Retorno / Para_Risco
-  const ret=[],vol=[];
+  const ret=[],vol=[],volac=[];
   (B["Para_Retorno"]||[]).forEach(r=>{
     const key=(r.__cnpj==null||r.__cnpj==="[]")?r.cnpj:r.__cnpj;const a=ativoByCnpj.get(U(key));if(!a)return;
     Object.keys(r).forEach(c=>{const v=num(r[c]);if(v==null)return;
       if(c.startsWith("__ret_"))ret.push({ativo:a,jan:c.replace("__ret_",""),v:v/100});
+      else if(c.startsWith("__volac_"))volac.push({ativo:a,jan:c.replace("__volac_",""),v:v/100});
       else if(c.startsWith("__vol_"))vol.push({ativo:a,jan:c.replace("__vol_",""),v:v/100});});
   });
   const retOf=(nome,jan)=>{const x=ret.find(r=>r.ativo.nome===nome&&r.jan===jan);return x?x.v:null};
@@ -315,7 +318,7 @@ function buildModel(B){
     const ac=jan.replace("_aa","_acumulado"),ra=retOf("CDI",jan),rc=retOf("CDI",ac);
     const e=ra!=null&&rc!=null?Math.log(1+ra)/Math.log(1+rc):12/n;return Math.pow(p,e)-1};
   const retOf2=(nome,jan)=>{const v=retOf(nome,jan);return v!=null?v:fromHist(nome,jan)};
-  return {carteiras,dataPos,ret,vol,retOf:retOf2,pa,paBD,titulos,hist,histLast};
+  return {carteiras,dataPos,ret,vol,volac,retOf:retOf2,pa,paBD,titulos,hist,histLast};
 }
 
 /* ---------- Formatação ---------- */
@@ -355,7 +358,7 @@ function hbar(id,items,{fmt=v=>pct(v),afmt,tip,eixo}={}){
 function legendHTML(el,entries){document.getElementById(el).innerHTML=entries.map(([n,c])=>`<span><i class="dot" style="background:${c}"></i>${n}</span>`).join("")}
 
 /* ---------- Estado ---------- */
-let M;const S={mesAll:{},openPl:{},openCl:{},openMz:{},openRj:{},histIni:{},histModo:"acum",paNivel:"classe",fPlano:"CD",fPerfil:null,jan:"mes",classe:"RF Juro Real",banda:"diario"};
+let M;const S={volModo:"aa",mesAll:{},openPl:{},openCl:{},openMz:{},openRj:{},histIni:{},histModo:"acum",paNivel:"classe",fPlano:"CD",fPerfil:null,jan:"mes",classe:"RF Juro Real",banda:"diario"};
 
 /* ===== 0. Resumo (sem filtro: todas as janelas) ===== */
 const JAN_ALL=()=>JANELAS.filter(j=>j.k!=="dia");
@@ -583,14 +586,17 @@ function renderPlanos(){
   document.getElementById("fPerfil").innerHTML=`<button class="chip ${!S.fPerfil?"on":""}" data-p="">Todos</button>`+opts.map(p=>`<button class="chip ${S.fPerfil===p?"on":""}" data-p="${p}"><i style="background:${PERF_COLOR[p]}"></i>${lbl(p)}</button>`).join("");
   document.querySelectorAll("#fPerfil .chip").forEach(b=>b.onclick=()=>{S.fPerfil=b.dataset.p||null;renderPlanos()});
   Object.keys(charts).filter(k=>k.startsWith("pp_")).forEach(k=>{charts[k].dispose();delete charts[k]});
-  document.querySelector("#v-planos .jchips").parentElement.style.display=S.fPlano==="Todos"?"none":"";
+  document.querySelector("#v-planos .jchips").parentElement.style.display=S.fPlano==="Todos"?"none":"";document.querySelector("#v-planos .vchips").parentElement.style.display=S.fPlano==="Todos"?"none":"";
   if(S.fPlano==="Todos"){renderTodos();return}
   const sel=selPerfis();
   sel.length===1?renderPerfilUnico(sel[0]):renderGrupo(sel);
 }
 const J_=()=>JANELAS.find(j=>j.k===S.jan);
 const volKey=k=>k.replace("_acumulado","_aa");
-const volOf=(nome,k)=>{const x=M.vol.find(v=>v.ativo.nome===nome&&v.jan===volKey(k));return x?x.v:null};
+const volAc=()=>S.volModo==="ac";
+const volacKey=k=>k==="dia"?null:k.replace(/_(aa|acumulado)$/,"");
+const volOf=(nome,k)=>{if(volAc()){const kk=volacKey(k);const x=kk&&M.volac.find(v=>v.ativo.nome===nome&&v.jan===kk);return x?x.v:null}const x=M.vol.find(v=>v.ativo.nome===nome&&v.jan===volKey(k));return x?x.v:null};
+const volLbl=k=>volAc()?JANELAS.find(x=>x.k===k).label.replace(" [a.a.]","").replace(" Acumulado","")+" · acumulada":JANELAS.find(x=>x.k===volKey(k)).label+" · anualizada";
 
 function kpiPerfil(p,J,clickable){const v=M.retOf(p,J.k),b=BENCH[p],bv=b?M.retOf(b,J.k):null;
   return `<div class="card kpi ${clickable?"sel":""}" data-p="${p}" style="border-left-color:${PERF_COLOR[p]}"><div class="l">${lbl(p)}</div><div class="v">${brl(plOf(p))}</div>
@@ -690,7 +696,7 @@ function renderTodos(){
   <h2 class="st2">Desempenho</h2>
   <div class="card"><h3>Retorno por Janela · Carteiras e Benchmarks</h3><div class="tscroll"><table id="pp_rjg" class="trj"></table></div></div>
   <div class="card sec"><h3>Performance Attribution · ${J_().label}</h3><div class="hint">Contribuição de cada classe de ativo para o retorno (%)</div><div class="legend" id="pp_legPAc"></div><div id="pp_pac" class="chart"></div></div>
-  <div class="card sec"><div class="cardhead"><div><h3>Retorno × Volatilidade · ${JANELAS.find(x=>x.k===volKey(J_().k)).label}</h3></div></div><div class="legend" id="pp_legRisco"></div><div id="pp_risco" class="chart" style="height:440px"></div></div>`;
+  <div class="card sec"><div class="cardhead"><div><h3>Retorno × Volatilidade · ${volLbl(J_().k)}</h3></div></div><div class="legend" id="pp_legRisco"></div><div id="pp_risco" class="chart" style="height:440px"></div></div>`;
   body.querySelectorAll(".kt-part.sel").forEach(el=>el.onclick=()=>{S.fPlano=el.dataset.p;S.fPerfil=PLANOS[S.fPlano].length===1?PLANOS[S.fPlano][0]:null;renderPlanos()});
   alocStack("pp_aloc","pp_legAloc",G);matriz("pp_matriz",G);
   {const all=PLANOS.Todos;retJanGrupo("pp_rjg",all);paChart("pp_pac","pp_legPAc",all,J_());risco(all)}
@@ -707,7 +713,7 @@ function renderGrupo(sel){
   <h2 class="st2">Desempenho</h2>
   <div class="card"><h3>Retorno por Janela · Carteiras e Benchmarks</h3><div class="tscroll"><table id="pp_rjg" class="trj"></table></div></div>
   <div class="card sec"><h3>Performance Attribution · ${J.label}</h3><div class="hint">Contribuição de cada classe de ativo para o retorno (%)</div><div class="legend" id="pp_legPAc"></div><div id="pp_pac" class="chart"></div></div>
-  <div class="card sec"><div class="cardhead"><div><h3>Retorno × Volatilidade · ${JANELAS.find(x=>x.k===volKey(J.k)).label}</h3></div></div><div class="legend" id="pp_legRisco"></div><div id="pp_risco" class="chart" style="height:440px"></div></div>
+  <div class="card sec"><div class="cardhead"><div><h3>Retorno × Volatilidade · ${volLbl(J.k)}</h3></div></div><div class="legend" id="pp_legRisco"></div><div id="pp_risco" class="chart" style="height:440px"></div></div>
   <h2 class="st2">Histórico</h2>
   ${histCard("pp_hist","Retorno Acumulado","")}
   <div class="card sec"><h3>Retorno Mensal · Últimos 12 Meses</h3><div class="tscroll"><table id="pp_t12" class="tmes"></table></div></div>`;
@@ -762,7 +768,7 @@ function renderPerfilUnico(p){
   body.innerHTML=`<div class="kgrid">
     ${k("Patrimônio",brl(pl),PLANOS[plano].length>1?`${pct(pl/tp,1)} do ${PLANO_LABEL[plano]}`:"Plano BD")}
     ${k("Retorno · "+J.label,pct(v),b?(bv!=null?`${relTxt(rel(v,bv))} vs ${b} (${pct(bv)})`:`${b}: sem dado`):"Sem benchmark único")}
-    ${k("Volatilidade · "+JANELAS.find(x=>x.k===volKey(J.k)).label,pct(volOf(p,J.k)),b&&volOf(b,J.k)!=null?`${b}: ${pct(volOf(b,J.k))}`:"anualizada")}
+    ${k("Volatilidade · "+volLbl(J.k),pct(volOf(p,J.k)),b&&volOf(b,J.k)!=null?`${b}: ${pct(volOf(b,J.k))}`:volAc()?"acumulada no período":"anualizada")}
     ${e?k("Limite de alocação PI",e.every(x=>x.trimestral)?"✓":"✘",`Diário ${e.every(x=>x.diario)?"✓":"✘"} · Trimestral ${e.every(x=>x.trimestral)?"✓":"✘"}`):""}
   </div>
   <h2 class="st2">Alocação</h2>
@@ -779,7 +785,7 @@ function renderPerfilUnico(p){
     <div class="card" id="pp_paCard"><h3>Performance Attribution · ${J.label}</h3><div id="pp_wf" class="chart"></div></div>
     <div class="card"><div class="cardhead"><div><h3>Retorno nas Janelas</h3></div><div class="ctl"><button class="chip" id="btnRj">Expandir tudo</button></div></div><div class="tscroll"><table id="pp_rj" class="trj"></table></div></div>
   </div>
-  <div class="card sec"><div class="cardhead"><div><h3>Retorno × Volatilidade · ${JANELAS.find(x=>x.k===volKey(J.k)).label}</h3></div></div><div class="legend" id="pp_legRisco"></div><div id="pp_risco" class="chart" style="height:400px"></div></div>
+  <div class="card sec"><div class="cardhead"><div><h3>Retorno × Volatilidade · ${volLbl(J.k)}</h3></div></div><div class="legend" id="pp_legRisco"></div><div id="pp_risco" class="chart" style="height:400px"></div></div>
   <h2 class="st2">Histórico</h2>
   ${histCard("pp_hist","Retorno Acumulado","")}
   ${tabCard("pp_tmes","Rentabilidade Mensal","")}`;
@@ -812,7 +818,7 @@ function renderPerfilUnico(p){
 }
 
 function risco(sel){
-  const j=volKey(S.jan),pts=[];
+  const j=volAc()?S.jan.replace(/_aa$/,"_acumulado"):volKey(S.jan),pts=[];
   const add=(nome,grp,color,sym,lab)=>{const r=M.retOf(nome,j),vo=volOf(nome,j);if(r!=null&&vo!=null)pts.push({nome:lab||nome,grp,color,sym,r,vo})};
   sel.forEach(p=>add(p,"Carteiras",PERF_COLOR[p],"circle",lbl(p)));
   const temCD=sel.some(p=>ALVO_CLASSE[p]);
@@ -821,8 +827,8 @@ function risco(sel){
   [...bms].forEach(b=>add(b,"Benchmarks","#B5B8B0","triangle"));
   legendHTML("pp_legRisco",[["Carteiras (círculo)","#88A800"]].concat(temCD?[["Classes de ativo (losango)","#00AAB5"]]:[]).concat([["Benchmarks (triângulo)","#B5B8B0"]]));
   chart("pp_risco",{...base,grid:{left:50,right:innerWidth<640?72:40,top:34,bottom:44,containLabel:true},
-    tooltip:{...base.tooltip,formatter:p=>{const d=p.data.d;return `<b>${d.nome}</b><br>Retorno ${pct(d.r)}<br>Volatilidade ${pct(d.vo)}`}},
-    xAxis:{type:"value",min:0,max:v=>v.max*1.12,name:"Volatilidade (% a.a.)",nameLocation:"middle",nameGap:30,nameTextStyle:{color:"#5A5C58",fontSize:12,fontWeight:600},...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:Math.abs(v*100)<0.1?3:2}).format(v*100)+"%"}},
+    tooltip:{...base.tooltip,formatter:p=>{const d=p.data.d;return `<b>${d.nome}</b><br>Retorno ${pct(d.r)}<br>Volatilidade${volAc()?" acumulada":""} ${pct(d.vo)}`}},
+    xAxis:{type:"value",min:0,max:v=>{const m=v.max*1.1,p=Math.pow(10,Math.floor(Math.log10(m)));return Math.ceil(m/p*2)/2*p},name:volAc()?"Volatilidade acumulada (% no período)":"Volatilidade (% a.a.)",nameLocation:"middle",nameGap:30,nameTextStyle:{color:"#5A5C58",fontSize:12,fontWeight:600},...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:Math.abs(v*100)<0.1?3:2}).format(v*100)+"%"}},
     yAxis:{type:"value",name:"Retorno (% no período)",nameLocation:"middle",nameGap:56,nameTextStyle:{color:"#5A5C58",fontSize:12,fontWeight:600},scale:true,...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:Math.abs(v*100)<0.1?3:2}).format(v*100)+"%"}},
     series:[{type:"scatter",label:{show:true,position:"inside",fontSize:14.5,formatter:p=>p.data.d.nome},
       data:pts.map(x=>({value:[x.vo,x.r],d:x,symbol:x.sym,symbolSize:x.grp==="Carteiras"?16:12,
@@ -907,7 +913,7 @@ function renderClasses(){
   ${tit.length?`<div class="card sec"><h3>Carteira por Vencimento · ${fundoPA}</h3><div class="legend" id="cl_legVenc"></div><div id="cl_venc" class="chart" style="height:300px"></div></div>`:""}
   <div class="grid g2e sec">
     <div class="card"><h3>Retorno</h3><div class="hint">${J.label}</div><div class="legend" id="cl_legRet"></div><div id="cl_ret" class="chart"></div></div>
-    <div class="card"><h3>Volatilidade</h3><div class="hint">Anualizada · ${JANELAS.find(x=>x.k===volKey(J.k)).label}</div><div class="legend" id="cl_legVol"></div><div id="cl_vol" class="chart"></div></div>
+    <div class="card"><h3>Volatilidade</h3><div class="hint">${volLbl(J.k)}</div><div class="legend" id="cl_legVol"></div><div id="cl_vol" class="chart"></div></div>
   </div>
   ${pa.length?`<div class="card sec"><h3>Performance Attribution · ${fundoPA}</h3><div class="hint">Contribuição de cada ativo do fundo para o retorno (%) · ${J.label}</div><div id="cl_pa" class="chart"></div></div>`:""}
   <h2 class="st2">Histórico</h2>
@@ -947,6 +953,9 @@ function donut(id,data,tt){const el=document.getElementById(id);if(!charts[id])e
 
 /* ---------- Init ---------- */
 // filtro de janela de retorno: o mesmo valor vale para todas as páginas que o exibem
+function volChips(){document.querySelectorAll(".vchips").forEach(el=>{
+  el.innerHTML=[["aa","Anualizada"],["ac","Acumulada no período"]].map(([k,l])=>`<button class="chip ${S.volModo===k?"on":""}" data-v="${k}">${l}</button>`).join("");
+  el.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.volModo=b.dataset.v;volChips();const v=document.querySelector("#tabs button.on").dataset.v;RENDER[v]()})})}
 function janelaChips(){document.querySelectorAll(".jchips").forEach(el=>{
   el.innerHTML=JANELAS.filter(j=>j.k!=="dia").map(j=>`<button class="chip ${S.jan===j.k?"on":""}" data-j="${j.k}">${j.label.replace(" [a.a.]"," a.a.").replace(" Acumulado"," acum.")}</button>`).join("");
   el.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.jan=b.dataset.j;S.histIni={};janelaChips();const v=document.querySelector("#tabs button.on").dataset.v;RENDER[v]()})})}
@@ -971,7 +980,7 @@ async function loadBases(){
   const sh=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');sh();window.addEventListener('resize',sh);
   M=buildModel(await loadBases());
   document.getElementById("dataPos").textContent=M.dataPos?M.dataPos.toLocaleDateString("pt-BR",{timeZone:"UTC"}):"—";
-  janelaChips();
+  janelaChips();volChips();
   document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>show(b.dataset.v));
   const h0=location.hash.slice(1);show(RENDER[h0]?h0:"resumo");
 })();
