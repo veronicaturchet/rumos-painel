@@ -52,7 +52,7 @@ table.tmes tr.yr td:nth-child(2),table.tmes tr.bmr td:first-child,table.tmes tr.
 .fbar{margin-bottom:16px;padding:12px 18px;position:sticky;top:var(--hh,108px);z-index:10;box-shadow:0 4px 12px rgba(0,0,0,.04)}
 .frow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.frow+.frow{margin-top:10px}
 .frow>label,.fbar label{font-size:15px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-3);min-width:46px}
-.kgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));margin-bottom:16px}
+.kgrid{display:grid;gap:12px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-bottom:16px}@media(max-width:700px){.kgrid{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(2,1fr)}}
 .kpi.sel{cursor:pointer}.kpi.sel:hover{background:#FAFBF7}
 .sec{margin-top:16px}
 /* gráficos centralizados verticalmente dentro do card quando o card é mais alto que o gráfico */
@@ -132,7 +132,7 @@ td.neg{color:var(--bad)}
 .act{position:absolute;top:6px;width:12px;height:12px;border-radius:50%;margin-left:-6px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 .st{font-weight:700;font-size:15.5px;display:inline-flex;gap:4px;align-items:center}
 .st.ok{color:var(--ok)}.st.bad{color:var(--bad)}
-.limperfil{padding:10px 0;border-bottom:1px solid #F0F1EC}
+.limperfil{padding:10px 0;border-bottom:1px solid #F0F1EC}.limcols>.limblk{grid-column:1/-1}.limgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:0 32px}.limblk{padding:4px 0 8px}.limblk+.limblk{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}.limtit{font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-3);font-weight:700;margin-bottom:2px}
 .limperfil:last-child{border-bottom:0}
 .limperfil h4{margin:0 0 6px;font-size:17px}
 .note{font-size:15px;color:var(--ink-3);margin-top:10px}
@@ -180,7 +180,7 @@ tr.grp td:first-child{flex-wrap:wrap}.bname{flex-basis:100%}
 <section class="view on" id="v-resumo">
   <div id="resumoKpis"></div>
   <div class="card">
-    <h3>Planos e Perfis</h3>
+    <div class="cardhead"><div><h3>Planos e Perfis</h3></div><div class="ctl"><button class="chip" id="btnAbrirPl">Expandir todas</button></div></div>
     <div class="tscroll"><table id="tblResumo" class="tres"></table></div>
   </div>
   <div class="card" style="margin-top:16px">
@@ -352,7 +352,7 @@ function hbar(id,items,{fmt=v=>pct(v),afmt,tip}={}){
 function legendHTML(el,entries){document.getElementById(el).innerHTML=entries.map(([n,c])=>`<span><i class="dot" style="background:${c}"></i>${n}</span>`).join("")}
 
 /* ---------- Estado ---------- */
-let M;const S={openPl:{},openCl:{},histIni:{},histModo:"acum",paNivel:"classe",fPlano:"CD",fPerfil:null,jan:"mes",classe:"RF Juro Real",banda:"diario"};
+let M;const S={openPl:{},openCl:{},openMz:{},openRj:{},histIni:{},histModo:"acum",paNivel:"classe",fPlano:"CD",fPerfil:null,jan:"mes",classe:"RF Juro Real",banda:"diario"};
 
 /* ===== 0. Resumo (sem filtro: todas as janelas) ===== */
 const JAN_ALL=()=>JANELAS.filter(j=>j.k!=="dia");
@@ -369,20 +369,23 @@ function renderResumo(){
   const pl=pp_=>sum(M.carteiras.filter(x=>x.plano===pp_&&x.perfil),x=>x.valor);
   const cd=pl("CD"),bd=pl("BD"),pga=pl("PGA"),tot=cd+bd+pga;
   const k=(l,v,s,c)=>`<div class="card kpi" style="border-left-color:${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
-  document.getElementById("resumoKpis").innerHTML=kpiTotal("Patrimônio total",[{label:"Plano BD",v:bd,color:"#7E8E3A"},{label:"Plano CD",v:cd,color:"#88A800",sub:"5 perfis"},{label:"PGA",v:pga,color:"#9C9E9B",sub:"PGA BD e PGA CD"}],"Planos BD, CD e PGA");
+  document.getElementById("resumoKpis").innerHTML=kpiTotal("Patrimônio total",[{label:"Plano BD",v:bd,color:"#1F5F8B"},{label:"Plano CD",v:cd,color:"#88A800",sub:"5 perfis"},{label:"PGA",v:pga,color:"#E08A1E",sub:"PGA BD e PGA CD"}],"Planos BD, CD e PGA");
   const J=JAN_ALL();
   // tabela 1: planos (expansíveis) e perfis
   const grupos=[["BD","Plano BD",["BD"]],["CD","Plano CD",PERFIS_CD],["PGA","PGA",["PGA BD","PGA CD"]]];
   let h=`<thead><tr><th>Plano / Perfil</th><th>Patrimônio</th><th>% do total</th>${J.map(j=>`<th>${jHead(j)}</th>`).join("")}<th>Enquadr.</th></tr></thead><tbody>`;
-  grupos.forEach(([g,nome,ps])=>{const p=sum(ps,plOf),open=S.openPl[g]!==false,single=ps.length===1;
+  grupos.forEach(([g,nome,ps])=>{const p=sum(ps,plOf),open=!!S.openPl[g],single=ps.length===1;
     const e=single?null:null;
     h+=`<tr class="grp pl" data-g="${g}"><td><button class="tg">${single?"":open?"−":"+"}</button>${nome}${single?`<span class="bname">${BENCH[ps[0]]}</span>`:""}</td><td>${brl(p)}</td><td>${pct(p/tot,1)}</td>${single?retCells(ps[0],BENCH[ps[0]]):J.map(()=>"<td></td>").join("")}<td></td></tr>`;
     if(!single&&open)ps.forEach(pf=>{const en=ALVO_CLASSE[pf]?enquadra(pf):null,b=BENCH[pf];
       h+=`<tr class="ch go" data-p="${pf}"><td class="sub">${pf} <span class="bm">›</span>${b?`<span class="bname">${b}</span>`:""}</td><td>${brl(plOf(pf))}</td><td>${pct(plOf(pf)/tot,1)}</td>${retCells(pf,b)}<td>${en?stHTML(en.every(x=>x.trimestral)&&en.every(x=>x.diario)):""}</td></tr>`})});
   alocStack("rs_aloc","rs_legAloc",[{label:"Plano BD",perfis:["BD"]},...PERFIS_CD.map(p=>({label:p,perfis:[p]})),{label:"PGA BD",perfis:["PGA BD"]},{label:"PGA CD",perfis:["PGA CD"]}]);
   document.getElementById("tblResumo").innerHTML=h+"</tbody>";
-  document.querySelectorAll("#tblResumo tr.pl").forEach(tr=>tr.querySelector(".tg").onclick=ev=>{ev.stopPropagation();const g=tr.dataset.g;S.openPl[g]=S.openPl[g]===false;renderResumo()});
+  document.querySelectorAll("#tblResumo tr.pl").forEach(tr=>tr.querySelector(".tg").onclick=ev=>{ev.stopPropagation();const g=tr.dataset.g;S.openPl[g]=!S.openPl[g];renderResumo()});
   document.querySelectorAll("#tblResumo tr.go").forEach(tr=>tr.onclick=()=>{const p=tr.dataset.p;S.fPlano=Object.keys(PLANOS).find(x=>x!=="Todos"&&PLANOS[x].includes(p));S.fPerfil=p;show("planos");scrollTo({top:0})});
+  {const gm=grupos.filter(x=>x[2].length>1).map(x=>x[0]);const bt=document.getElementById("btnAbrirPl");
+   bt.onclick=()=>{const all=gm.every(x=>S.openPl[x]);gm.forEach(x=>S.openPl[x]=!all);renderResumo()};
+   bt.textContent=gm.every(x=>S.openPl[x])?"Recolher todas":"Expandir todas"}
   void `Abaixo de cada retorno, a diferença relativa para o benchmark da carteira: (1 + retorno) / (1 + benchmark) − 1. Os benchmarks compostos do CD 15, CD 30 e CD 50 são divulgados com defasagem: quando ainda não há dado para a janela, aparece "s/ dado". Enquadramento: banda diária ±${BANDAS.diario*100}% e trimestral ±${BANDAS.trimestral*100}% sobre a alocação-alvo por classe. Clique num perfil para ver o detalhe.`;
   // tabela 2: classes (expansíveis) com fundos e benchmarks
   const excl=["Itaú Soberano","Pimco Income","Blackrock","MStar Barclays Global (BRL)"];
@@ -465,7 +468,7 @@ function lineAcum(id,lines,k,modo){
   if(!ser.length){noData(id,"Sem histórico para este período");return false}
   if(!charts[id])el.innerHTML="";
   chart(id,{...base,grid:{left:8,right:20,top:16,bottom:8,containLabel:true},
-    tooltip:{...base.tooltip,trigger:"axis",order:"valueDesc",valueFormatter:v=>v==null?"–":modo==="exc"?relTxt(v):pct(v)},
+    tooltip:{...base.tooltip,trigger:"axis",order:"seriesAsc",valueFormatter:v=>v==null?"–":modo==="exc"?relTxt(v):pct(v)},
     xAxis:{type:"category",boundaryGap:false,data:cats,...axisCat,axisLabel:{...axisCat.axisLabel,fontSize:14,interval:n>36?11:n>24?5:n>12?2:0}},
     yAxis:{type:"value",...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:1}).format(v*100)+"%"}},
     series:ser});
@@ -499,25 +502,26 @@ const histCard=(id,titulo,hint,modoChips)=>`<div class="card sec"><div class="ca
   <label style="font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-3)">Início</label><div class="mp" id="${id}_ini"></div></div></div><div class="legend" id="${id}_leg"></div><div id="${id}" class="chart" style="height:380px"></div></div>`;
 
 // tabela de rentabilidade mensal por ano: linha da carteira, do benchmark e diferença
+const f2=v=>nf(2).format(v*100)+"%";
 function tabelaMensal(elId,nome,bench,label,extras=[],maxAnos=0){
   const h=histOf(nome),el=document.getElementById(elId);if(!h){el.innerHTML=`<tbody><tr><td class="empty">Sem histórico mensal</td></tr></tbody>`;return}
   const hb=bench?histOf(bench):null;const anos=[...new Set([...h.keys()].map(k=>Math.floor(k/12)))].sort((a,b)=>b-a);
   // com benchmark, mostra só os anos em que há dado do benchmark (sem linhas soltas da carteira)
   let lim=hb?anos.filter(y=>[...Array(12)].some((_,i)=>hb.get(y*12+i)!=null)):anos;
   if(maxAnos)lim=lim.slice(0,maxAnos);
-  const cell=v=>v==null?`<td></td>`:`<td class="${v<0?"negt":""}">${nf(2).format(v*100)}</td>`;
-  const dcell=(v,b)=>{if(v==null||b==null)return `<td></td>`;const d=Math.round(rel(v,b)*1e4)/1e4;return `<td style="color:${d>0?"var(--ok)":d<0?"var(--bad)":"var(--ink-3)"};font-size:13px">${d>0?"+":""}${nf(2).format(d*100)}</td>`};
+  const cell=v=>v==null?`<td></td>`:`<td class="${v<0?"negt":""}">${f2(v)}</td>`;
+  const dcell=(v,b)=>{if(v==null||b==null)return `<td></td>`;const d=Math.round(rel(v,b)*1e4)/1e4;return `<td style="color:${d>0?"var(--ok)":d<0?"var(--bad)":"var(--ink-3)"};font-size:13px">${d>0?"+":""}${f2(d)}</td>`};
   const ano=(m,y)=>{let p=1,any=false;for(let i=0;i<12;i++){const v=m.get(y*12+i);if(v!=null){p*=1+v;any=true}}return any?p-1:null};
   let t=`<thead><tr><th>Ano</th><th></th>${MESES.map(x=>`<th>${x}</th>`).join("")}<th>Ano</th></tr></thead><tbody>`;
   lim.forEach(y=>{
     const rv=[...Array(12)].map((_,i)=>h.get(y*12+i)),ra=ano(h,y);
     const ex=extras.map(n=>histOf(n)?n:null).filter(Boolean);
     const hbY=hb&&[...Array(12)].some((_,i)=>hb.get(y*12+i)!=null)?hb:null;
-    t+=`<tr class="yr"><td rowspan="${(hbY?3:1)+ex.length}"><b>${y}</b></td><td><b>${label}</b></td>${rv.map(cell).join("")}<td><b>${ra==null?"":nf(2).format(ra*100)}</b></td></tr>`;
+    t+=`<tr class="yr"><td rowspan="${(hbY?3:1)+ex.length}"><b>${y}</b></td><td><b>${label}</b></td>${rv.map(cell).join("")}<td><b>${ra==null?"":f2(ra)}</b></td></tr>`;
     if(hbY){const bv=[...Array(12)].map((_,i)=>hb.get(y*12+i)),ba=rv.every((v,i)=>v==null||bv[i]!=null)?ano(hb,y):null;
-      t+=`<tr class="bmr"><td>${bench}</td>${bv.map(cell).join("")}<td>${ba==null?"":nf(2).format(ba*100)}</td></tr>`;
+      t+=`<tr class="bmr"><td>${bench}</td>${bv.map(cell).join("")}<td>${ba==null?"":f2(ba)}</td></tr>`;
       t+=`<tr class="dfr"><td>Diferença relativa (%)</td>${rv.map((v,i)=>dcell(v,bv[i])).join("")}${dcell(ra,ba)}</tr>`}
-    ex.forEach(n=>{const hx=histOf(n),xv=[...Array(12)].map((_,i)=>hx.get(y*12+i)),xa=ano(hx,y);t+=`<tr class="bmr exr"><td>${n}</td>${xv.map(cell).join("")}<td>${xa==null?"":nf(2).format(xa*100)}</td></tr>`});
+    ex.forEach(n=>{const hx=histOf(n),xv=[...Array(12)].map((_,i)=>hx.get(y*12+i)),xa=ano(hx,y);t+=`<tr class="bmr exr"><td>${n}</td>${xv.map(cell).join("")}<td>${xa==null?"":f2(xa)}</td></tr>`});
   });
   t+=`</tbody>`;
   el.innerHTML=t;
@@ -527,14 +531,14 @@ const tabCard=(id,titulo,hint)=>`<div class="card sec"><h3>${titulo}</h3>${hint?
 function tabela12(elId,nomes,labels){
   const ks=[];for(let k=M.histLast-11;k<=M.histLast;k++)ks.push(k);
   const acc=(h)=>{let p=1;for(const k of ks){const v=h.get(k);if(v==null)return null;p*=1+v}return p-1};
-  const cell=v=>v==null?"<td></td>":`<td class="${v<0?"negt":""}">${nf(2).format(v*100)}</td>`;
-  const dcell=(v,b)=>{if(v==null||b==null)return "<td></td>";const d=Math.round(rel(v,b)*1e4)/1e4;return `<td style="color:${d>0?"var(--ok)":d<0?"var(--bad)":"var(--ink-3)"};font-size:13px">${d>0?"+":""}${nf(2).format(d*100)}</td>`};
+  const cell=v=>v==null?"<td></td>":`<td class="${v<0?"negt":""}">${f2(v)}</td>`;
+  const dcell=(v,b)=>{if(v==null||b==null)return "<td></td>";const d=Math.round(rel(v,b)*1e4)/1e4;return `<td style="color:${d>0?"var(--ok)":d<0?"var(--bad)":"var(--ink-3)"};font-size:13px">${d>0?"+":""}${f2(d)}</td>`};
   let t=`<thead><tr><th>Carteira</th><th></th>${ks.map(k=>`<th>${ymLabel(k)}</th>`).join("")}<th>12 meses</th></tr></thead><tbody>`;
   nomes.forEach((n,i)=>{const h=histOf(n);if(!h)return;const b=BENCH[n],hb=b?histOf(b):null;
     const vs=ks.map(k=>h.get(k)),a=acc(h);
-    t+=`<tr class="yr"><td rowspan="${hb?3:1}"><b>${labels[i]}</b></td><td><b>Carteira</b></td>${vs.map(cell).join("")}<td><b>${a==null?"":nf(2).format(a*100)}</b></td></tr>`;
+    t+=`<tr class="yr"><td rowspan="${hb?3:1}"><b>${labels[i]}</b></td><td><b>Carteira</b></td>${vs.map(cell).join("")}<td><b>${a==null?"":f2(a)}</b></td></tr>`;
     if(hb){const bs=ks.map(k=>hb.get(k)),ab=acc(hb);
-      t+=`<tr class="bmr"><td>${b}</td>${bs.map(cell).join("")}<td>${ab==null?"":nf(2).format(ab*100)}</td></tr><tr class="dfr"><td>Diferença relativa (%)</td>${vs.map((v,j)=>dcell(v,bs[j])).join("")}${dcell(a,ab)}</tr>`}});
+      t+=`<tr class="bmr"><td>${b}</td>${bs.map(cell).join("")}<td>${ab==null?"":f2(ab)}</td></tr><tr class="dfr"><td>Diferença relativa (%)</td>${vs.map((v,j)=>dcell(v,bs[j])).join("")}${dcell(a,ab)}</tr>`}});
   document.getElementById(elId).innerHTML=t+"</tbody>";
 }
 
@@ -545,7 +549,7 @@ const lbl=p=>p==="BD"?"Plano BD":p;
 const CLASS_LABEL={"NTN-B na Cuvra":"NTN-B","Tesouro":"LFT"};
 const cl=c=>CLASS_LABEL[c]||c;
 const CLASS_ORDER=["NTN-B na Cuvra","Tesouro",...CLASSES_CD,"Outros"];
-const PERF_COLOR={"BD":"#7E8E3A","CD Curto Prazo":"#D9822B","CD 0":"#2E8B57","CD 15":"#2F6FD1","CD 30":"#C23B6E","CD 50":"#7A5AA8","PGA BD":"#1B9AAA","PGA CD":"#8C2D19"};
+const PERF_COLOR={"BD":"#1F5F8B","CD Curto Prazo":"#D9822B","CD 0":"#2E8B57","CD 15":"#2F6FD1","CD 30":"#C23B6E","CD 50":"#7A5AA8","PGA BD":"#1B9AAA","PGA CD":"#8C2D19"};
 function enquadra(perfil){const r=M.carteiras.filter(x=>x.perfil===perfil);const t=sum(r,x=>x.valor);const g=groupSum(r.filter(x=>x.ativo),x=>x.ativo.classe,x=>x.valor);
   return Object.entries(ALVO_CLASSE[perfil]).map(([c,alvo])=>{const v=(g.get(c)||0)/t;const st=b=>v>=alvo*(1-b)-1e-9&&v<=alvo*(1+b)+1e-9;
     return {classe:c,alvo,v,pl:t,desvioR:(v-alvo)*t,diario:st(BANDAS.diario),trimestral:st(BANDAS.trimestral)}})}
@@ -597,21 +601,31 @@ function alocStack(id,legId,rows){ // rows: [{label, perfis}]
 function matriz(elId,cols){ // cols: [{label, perfis}]
   const byCls=new Map(),all=cols.flatMap(c=>c.perfis);
   M.carteiras.filter(r=>all.includes(r.perfil)).forEach(r=>{const c=r.ativo?r.ativo.classe:"Outros",n=r.ativo?r.ativo.nome:"Outros";if(!byCls.has(c))byCls.set(c,new Map());const m=byCls.get(c);if(!m.has(n))m.set(n,{idx:r.ativo?r.ativo.idx:999,v:{}});const o=m.get(n);const ci=cols.findIndex(x=>x.perfis.includes(r.perfil));o.v[ci]=(o.v[ci]||0)+r.valor});
-  const multi=cols.length>1,tot=o=>sum(cols.map((_,i)=>i),i=>o[i]||0);
+  const multi=cols.length>1,tot=o=>sum(cols.map((_,i)=>i),i=>o[i]||0),m0=v=>mi(v,0);
+  const filhos=c=>[...byCls.get(c).entries()].filter(([n])=>n!==c&&!["Outros","NTN-B","LFT"].includes(n)).sort((a,b)=>a[1].idx-b[1].idx);
+  const comFilhos=CLASS_ORDER.filter(c=>byCls.has(c)&&filhos(c).length);
   let h=`<thead><tr><th>Classe / Ativo</th>${cols.map(c=>`<th>${c.label}</th>`).join("")}${multi?"<th>Total</th>":""}</tr></thead><tbody>`;
   CLASS_ORDER.filter(c=>byCls.has(c)).forEach(c=>{const m=byCls.get(c);const ct={};[...m.values()].forEach(o=>cols.forEach((_,i)=>ct[i]=(ct[i]||0)+(o.v[i]||0)));
-    h+=`<tr class="grp"><td><i class="dot" style="background:${CLASS_COLOR[c]}"></i>${cl(c)}</td>${cols.map((_,i)=>`<td>${ct[i]?mi(ct[i]):"–"}</td>`).join("")}${multi?`<td>${mi(tot(ct))}</td>`:""}</tr>`;
-    [...m.entries()].filter(([n])=>n!==c&&!["Outros","NTN-B","LFT"].includes(n)).sort((a,b)=>a[1].idx-b[1].idx).forEach(([n,o])=>{h+=`<tr><td class="sub">${n}</td>${cols.map((_,i)=>`<td>${o.v[i]?mi(o.v[i]):""}</td>`).join("")}${multi?`<td>${mi(tot(o.v))}</td>`:""}</tr>`})});
-  h+=`<tr class="tot"><td>Total</td>${cols.map(c=>`<td>${mi(sum(c.perfis,plOf))}</td>`).join("")}${multi?`<td>${mi(sum(all,plOf))}</td>`:""}</tr></tbody>`;
+    const fs=filhos(c),open=!!S.openMz[c];
+    h+=`<tr class="grp mz" data-c="${c}"><td><button class="tg">${fs.length?(open?"−":"+"):""}</button><i class="dot" style="background:${CLASS_COLOR[c]}"></i>${cl(c)}</td>${cols.map((_,i)=>`<td>${ct[i]?m0(ct[i]):"–"}</td>`).join("")}${multi?`<td>${m0(tot(ct))}</td>`:""}</tr>`;
+    if(open)fs.forEach(([n,o])=>{h+=`<tr><td class="sub">${n}</td>${cols.map((_,i)=>`<td>${o.v[i]?m0(o.v[i]):""}</td>`).join("")}${multi?`<td>${m0(tot(o.v))}</td>`:""}</tr>`})});
+  h+=`<tr class="tot"><td>Total</td>${cols.map(c=>`<td>${m0(sum(c.perfis,plOf))}</td>`).join("")}${multi?`<td>${m0(sum(all,plOf))}</td>`:""}</tr></tbody>`;
   document.getElementById(elId).innerHTML=h;
+  document.querySelectorAll(`#${elId} tr.mz`).forEach(tr=>{if(!filhos(tr.dataset.c).length)return;tr.style.cursor="pointer";tr.onclick=()=>{S.openMz[tr.dataset.c]=!S.openMz[tr.dataset.c];matriz(elId,cols)}});
+  const bt=document.getElementById("btnMz");if(bt){bt.onclick=()=>{const allo=comFilhos.every(c=>S.openMz[c]);comFilhos.forEach(c=>S.openMz[c]=!allo);matriz(elId,cols)};bt.textContent=comFilhos.every(c=>S.openMz[c])?"Recolher todos":"Expandir todos"}
 }
 const JAN_AC=[["mes","Mês"],["ano","Ano"],["12_meses","12 meses"],["24_meses_acumulado","24 meses"],["36_meses_acumulado","36 meses"],["60_meses_acumulado","60 meses"]];
+const RJ={};
 function retJanTable(elId,rows){ // rows: [{nome,label,bench,strong}]
+  RJ[elId]=rows;const comB=rows.filter(r=>r.bench);
   const cell=v=>v==null?`<td class="bm">–</td>`:`<td class="${v<0?"negt":""}">${pct(v)}</td>`;
   let t=`<thead><tr><th></th>${JAN_AC.map(([,l])=>`<th>${l}</th>`).join("")}</tr></thead><tbody>`;
-  rows.forEach(r=>{t+=`<tr class="${r.strong?"rj-main":"rj-it"}"><td>${r.dot?`<i class="dot" style="background:${r.dot}"></i>`:""}${r.label}</td>${JAN_AC.map(([k])=>cell(M.retOf(r.nome,k))).join("")}</tr>`;
-    if(r.bench)t+=`<tr class="bmr"><td class="sub">${r.bench}</td>${JAN_AC.map(([k])=>`<td>${pct(M.retOf(r.bench,k))}</td>`).join("")}</tr>`});
-  document.getElementById(elId).innerHTML=t+"</tbody>";
+  rows.forEach(r=>{const open=!!S.openRj[r.nome];
+    t+=`<tr class="${r.strong?"rj-main":"rj-it"}${r.bench?" rjt":""}" data-n="${r.nome}"><td>${r.bench?`<button class="tg">${open?"−":"+"}</button>`:""}${r.dot?`<i class="dot" style="background:${r.dot}"></i>`:""}${r.label}</td>${JAN_AC.map(([k])=>cell(M.retOf(r.nome,k))).join("")}</tr>`;
+    if(r.bench&&open)t+=`<tr class="bmr"><td class="sub">${r.bench}</td>${JAN_AC.map(([k])=>`<td>${pct(M.retOf(r.bench,k))}</td>`).join("")}</tr>`});
+  const el=document.getElementById(elId);el.innerHTML=t+"</tbody>";
+  el.querySelectorAll("tr.rjt").forEach(tr=>{tr.style.cursor="pointer";tr.onclick=()=>{S.openRj[tr.dataset.n]=!S.openRj[tr.dataset.n];retJanTable(elId,rows)}});
+  const bt=document.getElementById("btnRj");if(bt){bt.onclick=()=>{const all=comB.every(r=>S.openRj[r.nome]);comB.forEach(r=>S.openRj[r.nome]=!all);retJanTable(elId,rows)};bt.textContent=comB.every(r=>S.openRj[r.nome])?"Recolher tudo":"Expandir tudo"}
 }
 
 /* ---- componentes compartilhados ---- */
@@ -645,13 +659,17 @@ function vencChart(id,legId,tit){
 /* ---- Planos e Perfis: todos os planos (BD, CD e PGA consolidados) ---- */
 function renderTodos(){
   const body=document.getElementById("ppBody");
-  const G=[{key:"BD",label:"Plano BD",perfis:["BD"],color:"#7E8E3A"},{key:"CD",label:"Plano CD",perfis:PERFIS_CD,color:"#88A800"},{key:"PGA",label:"PGA",perfis:["PGA BD","PGA CD"],color:"#9C9E9B"}];
+  const G=[{key:"BD",label:"Plano BD",perfis:["BD"],color:"#1F5F8B"},{key:"CD",label:"Plano CD",perfis:PERFIS_CD,color:"#88A800"},{key:"PGA",label:"PGA",perfis:["PGA BD","PGA CD"],color:"#E08A1E"}];
   body.innerHTML=kpiTotal("Patrimônio · Todos os planos",G.map(g=>({label:g.label,v:sum(g.perfis,plOf),color:g.color,key:g.key,sub:g.key==="CD"?"5 perfis":g.key==="PGA"?"PGA BD e PGA CD":""})))+`
   <h2 class="st2">Alocação</h2>
   <div class="card"><h3>Alocação por Classe de Ativo</h3><div class="hint">% do patrimônio de cada plano</div><div class="legend" id="pp_legAloc"></div><div id="pp_aloc" class="chart"></div></div>
-  <div class="card sec"><h3>Alocação por Classe e Ativo</h3><div class="tscroll"><table id="pp_matriz"></table></div></div>`;
+  <div class="card sec"><div class="cardhead"><div><h3>Alocação por Classe e Ativo</h3></div><div class="ctl"><button class="chip" id="btnMz">Expandir todos</button></div></div><div class="tscroll"><table id="pp_matriz"></table></div></div>
+  <h2 class="st2">Desempenho</h2>
+  <div class="card"><h3>Performance Attribution por Carteira · ${J_().label}</h3><div class="hint">Contribuição de cada classe de ativo para o retorno (%)</div><div class="legend" id="pp_legPAc"></div><div id="pp_pac" class="chart"></div></div>
+  <div class="card sec"><div class="cardhead"><div><h3>Retorno × Volatilidade · ${JANELAS.find(x=>x.k===volKey(J_().k)).label}</h3></div></div><div class="legend" id="pp_legRisco"></div><div id="pp_risco" class="chart" style="height:440px"></div></div>`;
   body.querySelectorAll(".kt-part.sel").forEach(el=>el.onclick=()=>{S.fPlano=el.dataset.p;S.fPerfil=PLANOS[S.fPlano].length===1?PLANOS[S.fPlano][0]:null;renderPlanos()});
   alocStack("pp_aloc","pp_legAloc",G);matriz("pp_matriz",G);
+  {const all=PLANOS.Todos;paChart("pp_pac","pp_legPAc",all,J_());risco(all)}
 }
 
 /* ---- Planos e Perfis: várias carteiras ---- */
@@ -661,9 +679,10 @@ function renderGrupo(sel){
   <h2 class="st2">Alocação</h2>
   <div class="card"><h3>Alocação por Classe de Ativo</h3><div class="hint">% do patrimônio de cada carteira</div><div class="legend" id="pp_legAloc"></div><div id="pp_aloc" class="chart"></div></div>
   ${cds.length?`<div class="card sec"><div class="cardhead"><div><h3>Limite para Rebalanceamento</h3></div><div class="ctl chips" id="chipBanda"></div></div><div class="legend"><span><i class="dot" style="background:#DDE8B8"></i>Banda</span><span><i class="dot" style="background:var(--ink);width:3px"></i>Alvo</span><span><i class="dot" style="background:#888;border-radius:50%"></i>Atual</span></div><div id="limPerfis" class="limcols"></div></div>`:""}
-  <div class="card sec"><h3>Alocação por Classe e Ativo</h3><div class="tscroll"><table id="pp_matriz"></table></div></div>
+  <div class="card sec"><div class="cardhead"><div><h3>Alocação por Classe e Ativo</h3></div><div class="ctl"><button class="chip" id="btnMz">Expandir todos</button></div></div><div class="tscroll"><table id="pp_matriz"></table></div></div>
   <h2 class="st2">Desempenho</h2>
   <div class="card"><div class="cardhead"><div><h3>Performance Attribution · ${J.label}</h3></div><div class="ctl">${nivelChips()}</div></div><div class="tscroll"><table id="pp_pa"></table></div></div>
+  <div class="card sec"><h3>Performance Attribution por Carteira · ${J.label}</h3><div class="hint">Contribuição de cada classe de ativo para o retorno (%)</div><div class="legend" id="pp_legPAc"></div><div id="pp_pac" class="chart"></div></div>
   <div class="card sec"><div class="cardhead"><div><h3>Retorno × Volatilidade · ${JANELAS.find(x=>x.k===volKey(J.k)).label}</h3></div></div><div class="legend" id="pp_legRisco"></div><div id="pp_risco" class="chart" style="height:440px"></div></div>
   <h2 class="st2">Histórico</h2>
   ${histCard("pp_hist","Retorno Acumulado","")}
@@ -674,11 +693,27 @@ function renderGrupo(sel){
   if(cds.length)limites(cds);
   matriz("pp_matriz",sel.map(p=>({label:lbl(p),perfis:[p]})));
   paTabela(sel,J,body);
+  paChart("pp_pac","pp_legPAc",sel,J);
   risco(sel);
   {const ls=sel.map(p=>({nome:p,label:lbl(p),color:PERF_COLOR[p],w:2.4,bench:BENCH[p],benchLabel:`${BENCH[p]} (${lbl(p)})`}));
    const draw=()=>{document.querySelectorAll("#pp_hist_modo .chip").forEach(b=>b.classList.toggle("on",b.dataset.k===S.histModo));lineAcum("pp_hist",ls,J.k,S.histModo)};
    document.querySelectorAll("#pp_hist_modo .chip").forEach(b=>b.onclick=()=>{S.histModo=b.dataset.k;if(charts.pp_hist){charts.pp_hist.dispose();delete charts.pp_hist}draw()});draw();}
   tabela12("pp_t12",sel,sel.map(lbl));
+}
+function paChart(id,legId,sel,J){
+  const data={};sel.forEach(p=>data[p]=paItems(p,J,"classe"));
+  const cs=CLASS_ORDER.filter(c=>sel.some(p=>(data[p]||[]).some(i=>i.c===c)));
+  const card=document.getElementById(id).closest(".card");
+  if(!cs.length){card.style.display="none";return}card.style.display="";
+  legendHTML(legId,cs.map(c=>[cl(c),CLASS_COLOR[c]]));autoH(id,sel.length,44,160);
+  const cat=sel.map(p=>`${lbl(p)}  ${pct(M.retOf(p,J.k))}`);
+  chart(id,{...base,grid:{left:8,right:30,top:6,bottom:6,containLabel:true},
+    tooltip:{...base.tooltip,formatter:p=>`${p.name.split("  ")[0]} · ${p.seriesName}<br><b>${(p.value>0?"+":"")+pp(p.value)}%</b>`},
+    xAxis:{type:"value",...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:2}).format(v*100)+"%"}},
+    yAxis:{type:"category",inverse:true,data:cat,...axisCat,axisLabel:{fontSize:16,fontWeight:600,color:"#2E2E2E"}},
+    series:cs.map(c=>({name:cl(c),type:"bar",stack:"pa",barWidth:24,itemStyle:{color:CLASS_COLOR[c],borderColor:"#fff",borderWidth:1},
+      label:{show:true,fontSize:13.5,color:["Renda Variável Local","Outros","RF Soberana"].includes(c)?"#2E2E2E":"#fff",formatter:p=>Math.abs(p.value)>=.004?(p.value>0?"+":"")+pp(p.value):""},
+      data:sel.map(p=>{const i=(data[p]||[]).find(x=>x.c===c);return i?i.v:null})}))});
 }
 function paTabela(sel,J,root){
   root.querySelectorAll("[data-nivel] .chip").forEach(b=>b.classList.toggle("on",b.dataset.k===S.paNivel));
@@ -705,7 +740,7 @@ function renderPerfilUnico(p){
     ${k("Patrimônio",brl(pl),PLANOS[plano].length>1?`${pct(pl/tp,1)} do ${PLANO_LABEL[plano]}`:"Plano BD")}
     ${k("Retorno · "+J.label,pct(v),b?(bv!=null?`${relTxt(rel(v,bv))} vs ${b} (${pct(bv)})`:`${b}: sem dado`):"Sem benchmark único")}
     ${k("Volatilidade · "+JANELAS.find(x=>x.k===volKey(J.k)).label,pct(volOf(p,J.k)),b&&volOf(b,J.k)!=null?`${b}: ${pct(volOf(b,J.k))}`:"anualizada")}
-    ${e?k("Enquadramento",e.every(x=>x.trimestral)?"✓ Enquadrado":"✘ Fora da banda",`Diário ${e.every(x=>x.diario)?"✓":"✘"} · Trimestral ${e.every(x=>x.trimestral)?"✓":"✘"}`):""}
+    ${e?k("Limite de alocação PI",e.every(x=>x.trimestral)?"✓ Enquadrado":"✘ Fora da banda",`Diário ${e.every(x=>x.diario)?"✓":"✘"} · Trimestral ${e.every(x=>x.trimestral)?"✓":"✘"}`):""}
   </div>
   <h2 class="st2">Alocação</h2>
   ${isBD?`<div class="grid" style="grid-template-columns:1fr 2fr">
@@ -719,7 +754,7 @@ function renderPerfilUnico(p){
   <div class="cardhead" style="margin-bottom:10px"><div></div><div class="ctl">${nivelChips()}</div></div>
   <div class="grid g2e">
     <div class="card" id="pp_paCard"><h3>Performance Attribution · ${J.label}</h3><div id="pp_wf" class="chart"></div></div>
-    <div class="card"><h3>Retorno nas Janelas</h3><div class="tscroll"><table id="pp_rj" class="trj"></table></div></div>
+    <div class="card"><div class="cardhead"><div><h3>Retorno nas Janelas</h3></div><div class="ctl"><button class="chip" id="btnRj">Expandir tudo</button></div></div><div class="tscroll"><table id="pp_rj" class="trj"></table></div></div>
   </div>
   <div class="card sec"><div class="cardhead"><div><h3>Retorno × Volatilidade · ${JANELAS.find(x=>x.k===volKey(J.k)).label}</h3></div></div><div class="legend" id="pp_legRisco"></div><div id="pp_risco" class="chart" style="height:400px"></div></div>
   <h2 class="st2">Histórico</h2>
@@ -792,10 +827,13 @@ function limites(perfis){
   document.getElementById("chipBanda").innerHTML=[["diario",`Diário ±${BANDAS.diario*100}%`],["trimestral",`Trimestral ±${BANDAS.trimestral*100}%`]].map(([k,l])=>`<button class="chip ${S.banda===k?"on":""}" data-b="${k}">${l}</button>`).join("");
   document.querySelectorAll("#chipBanda .chip").forEach(b=>b.onclick=()=>{S.banda=b.dataset.b;limites(perfis)});
   const tol=BANDAS[S.banda];
-  document.getElementById("limPerfis").innerHTML=perfis.map(p=>`<div class="limperfil">${perfis.length>1?`<h4>${p}</h4>`:""}<div class="lim">`+enquadra(p).map(x=>{const X=v=>Math.min(100,Math.max(0,v/(2*x.alvo)*100));
-      return `<div class="nm">${x.classe}</div><div class="track"><div class="band" style="left:${X(x.alvo*(1-tol))}%;width:${X(x.alvo*(1+tol))-X(x.alvo*(1-tol))}%"></div><div class="tgt" style="left:50%"></div><div class="act" style="left:${X(x.v)}%;background:${CLASS_COLOR[x.classe]}" title="Atual ${pct(x.v,2)} · Alvo ${pct(x.alvo,2)} · Banda ${pct(x.alvo*(1-tol),2)} a ${pct(x.alvo*(1+tol),2)}"></div></div><div><b>${pct(x.v,1)}</b> <span class="bm">/ ${pct(x.alvo,x.alvo<.1?2:0)}</span></div><div>${stHTML(x[S.banda],true)}</div>`}).join("")+`</div></div>`).join("");
+  const bloco=p=>`<div class="limperfil">${perfis.length>1?`<h4>${p}</h4>`:""}<div class="lim">`+enquadra(p).map(x=>{const X=v=>Math.min(100,Math.max(0,v/(2*x.alvo)*100));
+      return `<div class="nm">${x.classe}</div><div class="track"><div class="band" style="left:${X(x.alvo*(1-tol))}%;width:${X(x.alvo*(1+tol))-X(x.alvo*(1-tol))}%"></div><div class="tgt" style="left:50%"></div><div class="act" style="left:${X(x.v)}%;background:${CLASS_COLOR[x.classe]}" title="Atual ${pct(x.v,2)} · Alvo ${pct(x.alvo,2)} · Banda ${pct(x.alvo*(1-tol),2)} a ${pct(x.alvo*(1+tol),2)}"></div></div><div><b>${pct(x.v,1)}</b> <span class="bm">/ ${pct(x.alvo,x.alvo<.1?2:0)}</span></div><div>${stHTML(x[S.banda],true)}</div>`}).join("")+`</div></div>`;
+  const cons=perfis.filter(p=>p==="CD Curto Prazo"),risc=perfis.filter(p=>p!=="CD Curto Prazo");
+  document.getElementById("limPerfis").innerHTML=cons.length&&risc.length
+    ?`<div class="limblk"><div class="limtit">Perfil conservador</div>${cons.map(bloco).join("")}</div><div class="limblk"><div class="limtit">Perfis com ativos de risco</div><div class="limgrid">${risc.map(bloco).join("")}</div></div>`
+    :perfis.map(bloco).join("");
 }
-
 function waterfall(id,items,total,totLabel="Retorno da carteira"){
   const el=document.getElementById(id);if(!charts[id])el.innerHTML="";
   let cum=0;const names=[],baseD=[],valD=[];
