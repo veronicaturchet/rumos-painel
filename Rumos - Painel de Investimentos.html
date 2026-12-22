@@ -132,7 +132,7 @@ td.neg{color:var(--bad)}
 .act{position:absolute;top:6px;width:12px;height:12px;border-radius:50%;margin-left:-6px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 .st{font-weight:700;font-size:15.5px;display:inline-flex;gap:4px;align-items:center}
 .st.ok{color:var(--ok)}.st.bad{color:var(--bad)}
-.limperfil{padding:10px 0;border-bottom:1px solid #F0F1EC}.limcols>.limblk{grid-column:1/-1}.limgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:0 32px}.limblk{padding:4px 0 8px}.limblk+.limblk{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}.limtit{font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-3);font-weight:700;margin-bottom:2px}
+.limperfil{padding:10px 0;border-bottom:1px solid #F0F1EC}.limcols>.limblk{grid-column:1/-1}.limgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:0 32px}.limblk{padding:4px 0 8px}.limblk+.limblk{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}.limtit{font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-3);font-weight:700;margin-bottom:2px}
 .limperfil:last-child{border-bottom:0}
 .limperfil h4{margin:0 0 6px;font-size:17px}
 .note{font-size:15px;color:var(--ink-3);margin-top:10px}
@@ -342,11 +342,12 @@ const axisVal={splitLine:{lineStyle:{color:"#EEF0EA"}},axisLabel:{color:"#7A7C78
 // barras horizontais (itens = {name,v,color,group?})
 function hbar(id,items,{fmt=v=>pct(v),afmt,tip}={}){
   afmt=afmt||(v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:2}).format(v*100)+"%");
-  const names=items.map(i=>i.name).reverse(), data=items.map(i=>({value:i.v,itemStyle:{color:i.color,borderRadius:i.v>=0?[0,3,3,0]:[3,0,0,3]},label:{position:"right"}})).reverse();
+  const names=items.map(i=>i.name).reverse(), data=items.map(i=>({value:i.v,itemStyle:{color:i.color,borderRadius:i.v>=0?[0,3,3,0]:[3,0,0,3]},label:i.strong?{position:"right",fontWeight:800,fontSize:16}:{position:"right"}})).reverse();
+  const strongSet=new Set(items.filter(i=>i.strong).map(i=>i.name));
   chart(id,{...base,grid:{left:8,right:56,top:6,bottom:6,containLabel:true},
     tooltip:{...base.tooltip,formatter:p=>tip?tip(items[items.length-1-p.dataIndex]):`${p.name}<br><b>${fmt(p.value)}</b>`},
     xAxis:{type:"value",splitNumber:4,min:v=>v.min<0?v.min-(v.max-v.min)*.04:0,...axisVal,axisLabel:{...axisVal.axisLabel,showMinLabel:!items.some(i=>i.v<0),formatter:v=>afmt(v)}},
-    yAxis:{type:"category",data:names,...axisCat},
+    yAxis:{type:"category",data:names,...axisCat,axisLabel:{...axisCat.axisLabel,formatter:v=>strongSet.has(v)?`{b|${v}}`:v,rich:{b:{fontWeight:800,fontSize:16,color:"#000"}}}},
     series:[{type:"bar",data,barMaxWidth:16,label:{show:true,fontSize:14.5,color:"#2E2E2E",formatter:p=>fmt(p.value)}}]});
 }
 function legendHTML(el,entries){document.getElementById(el).innerHTML=entries.map(([n,c])=>`<span><i class="dot" style="background:${c}"></i>${n}</span>`).join("")}
@@ -503,6 +504,9 @@ const histCard=(id,titulo,hint,modoChips)=>`<div class="card sec"><div class="ca
 
 // tabela de rentabilidade mensal por ano: linha da carteira, do benchmark e diferença
 const f2=v=>nf(2).format(v*100)+"%";
+const parcial=()=>{const d=M.dataPos;if(!d)return null;const y=d.getUTCFullYear(),m=d.getUTCMonth();let last=new Date(Date.UTC(y,m+1,0));while([0,6].includes(last.getUTCDay()))last=new Date(last-864e5);
+  return d<last?{k:y*12+m,txt:d.toLocaleDateString("pt-BR",{timeZone:"UTC"})}:null};
+const fnParcial=(cols,P)=>`<tfoot><tr><td colspan="${cols}" style="text-align:left;white-space:normal;color:var(--ink-3);font-size:14.5px;padding-top:10px">* Mês em atualização: retorno acumulado até ${P.txt}.</td></tr></tfoot>`;
 function tabelaMensal(elId,nome,bench,label,extras=[],maxAnos=0,expansivel=false){
   const h=histOf(nome),el=document.getElementById(elId);if(!h){el.innerHTML=`<tbody><tr><td class="empty">Sem histórico mensal</td></tr></tbody>`;return}
   const hb=bench?histOf(bench):null;const anos=[...new Set([...h.keys()].map(k=>Math.floor(k/12)))].sort((a,b)=>b-a);
@@ -510,21 +514,22 @@ function tabelaMensal(elId,nome,bench,label,extras=[],maxAnos=0,expansivel=false
   let lim=hb?anos.filter(y=>[...Array(12)].some((_,i)=>hb.get(y*12+i)!=null)):anos;
   const totAnos=lim.length;if(expansivel&&!S.mesAll[elId])lim=lim.slice(0,5);
   if(maxAnos)lim=lim.slice(0,maxAnos);
-  const cell=v=>v==null?`<td></td>`:`<td class="${v<0?"negt":""}">${f2(v)}</td>`;
-  const dcell=(v,b)=>{if(v==null||b==null)return `<td></td>`;const d=Math.round(rel(v,b)*1e4)/1e4;return `<td style="color:${d>0?"var(--ok)":d<0?"var(--bad)":"var(--ink-3)"};font-size:13px">${d>0?"+":""}${f2(d)}</td>`};
+  const P=parcial(),st=k=>P&&k===P.k?"*":"",sy=y=>P&&y===Math.floor(P.k/12)?"*":"";
+  const cell=(v,k)=>v==null?`<td></td>`:`<td class="${v<0?"negt":""}">${f2(v)}${st(k)}</td>`;
+  const dcell=(v,b,k)=>{if(v==null||b==null)return `<td></td>`;const d=Math.round(rel(v,b)*1e4)/1e4;return `<td style="color:${d>0?"var(--ok)":d<0?"var(--bad)":"var(--ink-3)"};font-size:13px">${d>0?"+":""}${f2(d)}${k==="y"?"":st(k)}</td>`};
   const ano=(m,y)=>{let p=1,any=false;for(let i=0;i<12;i++){const v=m.get(y*12+i);if(v!=null){p*=1+v;any=true}}return any?p-1:null};
   let t=`<thead><tr><th>Ano</th><th></th>${MESES.map(x=>`<th>${x}</th>`).join("")}<th>Ano</th></tr></thead><tbody>`;
   lim.forEach(y=>{
     const rv=[...Array(12)].map((_,i)=>h.get(y*12+i)),ra=ano(h,y);
     const ex=extras.map(n=>histOf(n)?n:null).filter(Boolean);
     const hbY=hb&&[...Array(12)].some((_,i)=>hb.get(y*12+i)!=null)?hb:null;
-    t+=`<tr class="yr"><td rowspan="${(hbY?3:1)+ex.length}"><b>${y}</b></td><td><b>${label}</b></td>${rv.map(cell).join("")}<td><b>${ra==null?"":f2(ra)}</b></td></tr>`;
+    t+=`<tr class="yr"><td rowspan="${(hbY?3:1)+ex.length}"><b>${y}</b></td><td><b>${label}</b></td>${rv.map((v,i)=>cell(v,y*12+i)).join("")}<td><b>${ra==null?"":f2(ra)+sy(y)}</b></td></tr>`;
     if(hbY){const bv=[...Array(12)].map((_,i)=>hb.get(y*12+i)),ba=rv.every((v,i)=>v==null||bv[i]!=null)?ano(hb,y):null;
-      t+=`<tr class="bmr"><td>${bench}</td>${bv.map(cell).join("")}<td>${ba==null?"":f2(ba)}</td></tr>`;
-      t+=`<tr class="dfr"><td>Diferença relativa (%)</td>${rv.map((v,i)=>dcell(v,bv[i])).join("")}${dcell(ra,ba)}</tr>`}
-    ex.forEach(n=>{const hx=histOf(n),xv=[...Array(12)].map((_,i)=>hx.get(y*12+i)),xa=ano(hx,y);t+=`<tr class="bmr exr"><td>${n}</td>${xv.map(cell).join("")}<td>${xa==null?"":f2(xa)}</td></tr>`});
+      t+=`<tr class="bmr"><td>${bench}</td>${bv.map((v,i)=>cell(v,y*12+i)).join("")}<td>${ba==null?"":f2(ba)+sy(y)}</td></tr>`;
+      t+=`<tr class="dfr"><td>Diferença relativa (%)</td>${rv.map((v,i)=>dcell(v,bv[i],y*12+i)).join("")}${dcell(ra,ba,"y")}</tr>`}
+    ex.forEach(n=>{const hx=histOf(n),xv=[...Array(12)].map((_,i)=>hx.get(y*12+i)),xa=ano(hx,y);t+=`<tr class="bmr exr"><td>${n}</td>${xv.map((v,i)=>cell(v,y*12+i)).join("")}<td>${xa==null?"":f2(xa)+sy(y)}</td></tr>`});
   });
-  t+=`</tbody>`;
+  t+=`</tbody>`+(P&&lim.includes(Math.floor(P.k/12))?fnParcial(15,P):"");
   el.innerHTML=t;
   if(expansivel){let bt=document.getElementById(elId+"_more");
     if(!bt){el.parentElement.insertAdjacentHTML("afterend",`<div style="text-align:center;margin-top:10px"><button class="chip" id="${elId}_more"></button></div>`);bt=document.getElementById(elId+"_more")}
@@ -537,15 +542,16 @@ const tabCard=(id,titulo,hint)=>`<div class="card sec"><h3>${titulo}</h3>${hint?
 function tabela12(elId,nomes,labels){
   const ks=[];for(let k=M.histLast-11;k<=M.histLast;k++)ks.push(k);
   const acc=(h)=>{let p=1;for(const k of ks){const v=h.get(k);if(v==null)return null;p*=1+v}return p-1};
-  const cell=v=>v==null?"<td></td>":`<td class="${v<0?"negt":""}">${f2(v)}</td>`;
-  const dcell=(v,b)=>{if(v==null||b==null)return "<td></td>";const d=Math.round(rel(v,b)*1e4)/1e4;return `<td style="color:${d>0?"var(--ok)":d<0?"var(--bad)":"var(--ink-3)"};font-size:13px">${d>0?"+":""}${f2(d)}</td>`};
+  const P=parcial(),st=k=>P&&k===P.k?"*":"";
+  const cell=(v,k)=>v==null?"<td></td>":`<td class="${v<0?"negt":""}">${f2(v)}${st(k)}</td>`;
+  const dcell=(v,b,k)=>{if(v==null||b==null)return "<td></td>";const d=Math.round(rel(v,b)*1e4)/1e4;return `<td style="color:${d>0?"var(--ok)":d<0?"var(--bad)":"var(--ink-3)"};font-size:13px">${d>0?"+":""}${f2(d)}${k==="y"?"":st(k)}</td>`};
   let t=`<thead><tr><th>Carteira</th><th></th>${ks.map(k=>`<th>${ymLabel(k)}</th>`).join("")}<th>12 meses</th></tr></thead><tbody>`;
   nomes.forEach((n,i)=>{const h=histOf(n);if(!h)return;const b=BENCH[n],hb=b?histOf(b):null;
     const vs=ks.map(k=>h.get(k)),a=acc(h);
-    t+=`<tr class="yr"><td rowspan="${hb?3:1}"><b>${labels[i]}</b></td><td><b>Carteira</b></td>${vs.map(cell).join("")}<td><b>${a==null?"":f2(a)}</b></td></tr>`;
+    t+=`<tr class="yr"><td rowspan="${hb?3:1}"><b>${labels[i]}</b></td><td><b>Carteira</b></td>${vs.map((v,j)=>cell(v,ks[j])).join("")}<td><b>${a==null?"":f2(a)+(P?"*":"")}</b></td></tr>`;
     if(hb){const bs=ks.map(k=>hb.get(k)),ab=acc(hb);
-      t+=`<tr class="bmr"><td>${b}</td>${bs.map(cell).join("")}<td>${ab==null?"":f2(ab)}</td></tr><tr class="dfr"><td>Diferença relativa (%)</td>${vs.map((v,j)=>dcell(v,bs[j])).join("")}${dcell(a,ab)}</tr>`}});
-  document.getElementById(elId).innerHTML=t+"</tbody>";
+      t+=`<tr class="bmr"><td>${b}</td>${bs.map((v,j)=>cell(v,ks[j])).join("")}<td>${ab==null?"":f2(ab)+(P?"*":"")}</td></tr><tr class="dfr"><td>Diferença relativa (%)</td>${vs.map((v,j)=>dcell(v,bs[j],ks[j])).join("")}${dcell(a,ab,"y")}</tr>`}});
+  document.getElementById(elId).innerHTML=t+"</tbody>"+(P?fnParcial(15,P):"");
 }
 
 /* ===== 1. Planos e Perfis (página unificada com filtros) ===== */
@@ -559,7 +565,7 @@ const PERF_COLOR={"BD":"#1F5F8B","CD Curto Prazo":"#D9822B","CD 0":"#2E8B57","CD
 function enquadra(perfil){const r=M.carteiras.filter(x=>x.perfil===perfil);const t=sum(r,x=>x.valor);const g=groupSum(r.filter(x=>x.ativo),x=>x.ativo.classe,x=>x.valor);
   return Object.entries(ALVO_CLASSE[perfil]).map(([c,alvo])=>{const v=(g.get(c)||0)/t;const st=b=>v>=alvo*(1-b)-1e-9&&v<=alvo*(1+b)+1e-9;
     return {classe:c,alvo,v,pl:t,desvioR:(v-alvo)*t,diario:st(BANDAS.diario),trimestral:st(BANDAS.trimestral)}})}
-const stHTML=(ok,full)=>`<span class="st ${ok?"ok":"bad"}">${ok?"✓":"✘"}${full?`<em> ${ok?"Enquadrado":"Fora da banda"}</em>`:""}</span>`;
+const stHTML=(ok,full)=>`<span class="st ${ok?"ok":"bad"}">${ok?"✓":"✘"}</span>`;
 const brlK=v=>(v<0?"−":"+")+"R$ "+nf(1).format(Math.abs(v)/1e6)+" mi";
 const plOf=p=>sum(M.carteiras.filter(x=>x.perfil===p),x=>x.valor);
 const paClass=x=>x.ativo?x.ativo.classe:/^NTN-B/i.test(x.britech)?"NTN-B na Cuvra":/^LFT/i.test(x.britech)?"Tesouro":"Outros";
@@ -721,11 +727,11 @@ function paChart(id,legId,sel,J){
   const card=document.getElementById(id).closest(".card");
   if(!cs.length){card.style.display="none";return}card.style.display="";
   legendHTML(legId,cs.map(c=>[cl(c),CLASS_COLOR[c]]));autoH(id,sel.length,44,160);
-  const cat=sel.map(p=>`${lbl(p)}  ${pct(M.retOf(p,J.k))}`);
+  const cat=sel.map(lbl);
   chart(id,{...base,grid:{left:8,right:30,top:6,bottom:6,containLabel:true},
-    tooltip:{...base.tooltip,formatter:p=>`${p.name.split("  ")[0]} · ${p.seriesName}<br><b>${(p.value>0?"+":"")+pp(p.value)}%</b>`},
+    tooltip:{...base.tooltip,formatter:p=>`${p.name} · ${p.seriesName}<br><b>${(p.value>0?"+":"")+pp(p.value)}%</b>`},
     xAxis:{type:"value",...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:2}).format(v*100)+"%"}},
-    yAxis:{type:"category",inverse:true,data:cat,...axisCat,axisLabel:{fontSize:16,fontWeight:600,color:"#2E2E2E"}},
+    yAxis:{type:"category",inverse:true,data:cat,...axisCat,axisLabel:{formatter:(v,i)=>`{n|${v}}{r|${pct(M.retOf(sel[i],J.k))}}`,rich:{n:{width:110,align:"left",fontSize:16,fontWeight:600,color:"#2E2E2E"},r:{width:78,align:"right",fontSize:16,fontWeight:800,color:"#000"}}}},
     series:cs.map(c=>({name:cl(c),type:"bar",stack:"pa",barWidth:24,itemStyle:{color:CLASS_COLOR[c],borderColor:"#fff",borderWidth:1},
       label:{show:true,fontSize:13.5,color:["Renda Variável Local","Outros","RF Soberana"].includes(c)?"#2E2E2E":"#fff",formatter:p=>Math.abs(p.value)>=.004?(p.value>0?"+":"")+pp(p.value)+"%":""},
       data:sel.map(p=>{const i=(data[p]||[]).find(x=>x.c===c);return i?i.v:null})}))});
@@ -755,7 +761,7 @@ function renderPerfilUnico(p){
     ${k("Patrimônio",brl(pl),PLANOS[plano].length>1?`${pct(pl/tp,1)} do ${PLANO_LABEL[plano]}`:"Plano BD")}
     ${k("Retorno · "+J.label,pct(v),b?(bv!=null?`${relTxt(rel(v,bv))} vs ${b} (${pct(bv)})`:`${b}: sem dado`):"Sem benchmark único")}
     ${k("Volatilidade · "+JANELAS.find(x=>x.k===volKey(J.k)).label,pct(volOf(p,J.k)),b&&volOf(b,J.k)!=null?`${b}: ${pct(volOf(b,J.k))}`:"anualizada")}
-    ${e?k("Limite de alocação PI",e.every(x=>x.trimestral)?"✓ Enquadrado":"✘ Fora da banda",`Diário ${e.every(x=>x.diario)?"✓":"✘"} · Trimestral ${e.every(x=>x.trimestral)?"✓":"✘"}`):""}
+    ${e?k("Limite de alocação PI",e.every(x=>x.trimestral)?"✓":"✘",`Diário ${e.every(x=>x.diario)?"✓":"✘"} · Trimestral ${e.every(x=>x.trimestral)?"✓":"✘"}`):""}
   </div>
   <h2 class="st2">Alocação</h2>
   ${isBD?`<div class="grid" style="grid-template-columns:1fr 2fr">
@@ -796,11 +802,11 @@ function renderPerfilUnico(p){
     card.parentElement.classList.toggle("g2e",!!it);
     if(!it){card.style.display="none";return}card.style.display="";
     if(charts.pp_wf){charts.pp_wf.dispose();delete charts.pp_wf}
-    autoH("pp_wf",it.length+1,30,160);hbar("pp_wf",[...it,{name:lbl(p),v,color:PERF_COLOR[p]}],PPF)};
+    autoH("pp_wf",it.length+1,30,160);hbar("pp_wf",[...it,{name:lbl(p),v,color:"#2E2E2E",strong:true}],PPF)};
   bindNivel(body,drawPA);drawPA();
   risco([p]);
   {const ls=[{nome:p,label:lbl(p),color:PERF_COLOR[p],w:2.8}];if(b)ls.push({nome:b,color:"#9C9E9B",w:1.8});
-   lineAcum("pp_hist",ls,J.k);tabelaMensal("pp_tmes",p,b,lbl(p),[],5);}
+   lineAcum("pp_hist",ls,J.k);tabelaMensal("pp_tmes",p,b,lbl(p),[],0,true);}
 }
 
 function risco(sel){
@@ -846,7 +852,7 @@ function limites(perfis){
       return `<div class="nm">${x.classe}</div><div class="track"><div class="band" style="left:${X(x.alvo*(1-tol))}%;width:${X(x.alvo*(1+tol))-X(x.alvo*(1-tol))}%"></div><div class="tgt" style="left:50%"></div><div class="act" style="left:${X(x.v)}%;background:${CLASS_COLOR[x.classe]}" title="Atual ${pct(x.v,2)} · Alvo ${pct(x.alvo,2)} · Banda ${pct(x.alvo*(1-tol),2)} a ${pct(x.alvo*(1+tol),2)}"></div></div><div><b>${pct(x.v,1)}</b> <span class="bm">/ ${pct(x.alvo,x.alvo<.1?2:0)}</span></div><div>${stHTML(x[S.banda],true)}</div>`}).join("")+`</div></div>`;
   const cons=perfis.filter(p=>p==="CD Curto Prazo"),risc=perfis.filter(p=>p!=="CD Curto Prazo");
   document.getElementById("limPerfis").innerHTML=cons.length&&risc.length
-    ?`<div class="limblk"><div class="limtit">Perfil conservador</div>${cons.map(bloco).join("")}</div><div class="limblk"><div class="limtit">Perfis com ativos de risco</div><div class="limgrid">${risc.map(bloco).join("")}</div></div>`
+    ?`<div class="limblk"><div class="limtit">Perfil conservador</div><div class="limgrid">${cons.map(bloco).join("")}</div></div><div class="limblk"><div class="limtit">Perfis com ativos de risco</div><div class="limgrid">${risc.map(bloco).join("")}</div></div>`
     :perfis.map(bloco).join("");
 }
 function waterfall(id,items,total,totLabel="Retorno da carteira"){
