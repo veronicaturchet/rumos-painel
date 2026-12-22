@@ -50,7 +50,7 @@ table.tmes td[rowspan]{vertical-align:top;background:#FAFBF7}
 table.tmes tr.yr td:nth-child(2),table.tmes tr.bmr td:first-child,table.tmes tr.dfr td:first-child{text-align:left}
 #tblRent th.hl{color:var(--ink);border-bottom:3px solid var(--green)}#tblRent td.hl{font-weight:700;box-shadow:inset 2px 0 0 var(--green),inset -2px 0 0 var(--green)}
 #pp_pa th{white-space:normal;vertical-align:bottom}.negt{color:var(--bad)}
-.limcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:0 32px}tr.go{cursor:pointer}tr.go:hover td{background:#FAFBF7}
+.limcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr));gap:0 32px}tr.go{cursor:pointer}tr.go:hover td{background:#FAFBF7}
 .fbar{margin-bottom:16px;padding:12px 18px;position:sticky;top:var(--hh,108px);z-index:10;box-shadow:0 4px 12px rgba(0,0,0,.04)}
 .frow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.frow+.frow{margin-top:10px}
 .frow>label,.fbar label{font-size:15px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-3);min-width:46px}
@@ -123,7 +123,7 @@ td.sub{padding-left:28px;color:var(--ink-2)}
 td.neg{color:var(--bad)}
 .dot{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
 .scroll{overflow:auto;max-height:640px}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:15.5px;color:var(--ink-2);margin:4px 0 6px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;color:var(--ink-2);margin:4px 0 6px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 /* enquadramento */
 .lim{display:grid;grid-template-columns:160px 1fr 118px 110px;gap:6px 12px;align-items:center;font-size:16.5px}
@@ -134,7 +134,7 @@ td.neg{color:var(--bad)}
 .act{position:absolute;top:6px;width:12px;height:12px;border-radius:50%;margin-left:-6px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 .st{font-weight:700;font-size:15.5px;display:inline-flex;gap:4px;align-items:center}
 .st.ok{color:var(--ok)}.st.bad{color:var(--bad)}
-.limperfil{padding:10px 0;border-bottom:1px solid #F0F1EC}.limcols>.limblk{grid-column:1/-1}.limgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:0 32px}.limblk{padding:4px 0 8px}.limblk+.limblk{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}.limtit{font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-3);font-weight:700;margin-bottom:2px}
+.limperfil{padding:10px 0;border-bottom:1px solid #F0F1EC}.limcols>.limblk{grid-column:1/-1}.limgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr));gap:0 32px}.limblk{padding:4px 0 8px}.limblk+.limblk{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}.limtit{font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-3);font-weight:700;margin-bottom:2px}
 .limperfil:last-child{border-bottom:0}
 .limperfil h4{margin:0 0 6px;font-size:17px}
 .note{font-size:15px;color:var(--ink-3);margin-top:10px}
@@ -338,8 +338,8 @@ const charts={};
 function chart(id,opt){let c=charts[id];const el=document.getElementById(id);if(!c){c=echarts.init(el,null,{renderer:"svg"});charts[id]=c}c.setOption(opt,true);return c}
 window.addEventListener("resize",()=>{Object.values(charts).forEach(c=>c.resize());if(charts.pp_risco&&window._riscoPts)placeLabels("pp_risco",window._riscoPts)});
 const base={textStyle:{fontFamily:"Assistant, Segoe UI, Arial",color:"#4C4E4B",fontSize:16},animationDuration:300,tooltip:{trigger:"item",backgroundColor:"#fff",borderColor:"#E3E5DF",textStyle:{color:"#2E2E2E"},confine:true}};
-const axisCat={axisLine:{lineStyle:{color:"#D5D8CF"}},axisTick:{show:false},axisLabel:{color:"#4C4E4B",fontSize:15}};
-const axisVal={splitLine:{lineStyle:{color:"#EEF0EA"}},axisLabel:{color:"#7A7C78",fontSize:14}};
+const axisCat={axisLine:{lineStyle:{color:"#D5D8CF"}},axisTick:{show:false},axisLabel:{color:"#4C4E4B",fontSize:14}};
+const axisVal={splitLine:{lineStyle:{color:"#EEF0EA"}},axisLabel:{color:"#7A7C78",fontSize:12.5}};
 
 // barras horizontais (itens = {name,v,color,group?})
 function hbar(id,items,{fmt=v=>pct(v),afmt,tip,eixo}={}){
@@ -348,7 +348,7 @@ function hbar(id,items,{fmt=v=>pct(v),afmt,tip,eixo}={}){
   const strongSet=new Set(items.filter(i=>i.strong).map(i=>i.name));
   chart(id,{...base,grid:{left:8,right:56,top:6,bottom:eixo?38:6,containLabel:true},
     tooltip:{...base.tooltip,formatter:p=>tip?tip(items[items.length-1-p.dataIndex]):`${p.name}<br><b>${fmt(p.value)}</b>`},
-    xAxis:{type:"value",show:!!eixo,name:eixo||"",nameLocation:"middle",nameGap:30,nameTextStyle:{color:"#5A5C58",fontSize:14,fontWeight:600},splitNumber:4,min:v=>v.min<0?v.min-(v.max-v.min)*.04:0,...axisVal,axisLabel:{...axisVal.axisLabel,showMinLabel:!items.some(i=>i.v<0),formatter:v=>afmt(v)}},
+    xAxis:{type:"value",show:!!eixo,name:eixo||"",nameLocation:"middle",nameGap:30,nameTextStyle:{color:"#5A5C58",fontSize:12,fontWeight:600},splitNumber:4,min:v=>v.min<0?v.min-(v.max-v.min)*.04:0,...axisVal,axisLabel:{...axisVal.axisLabel,showMinLabel:!items.some(i=>i.v<0),formatter:v=>afmt(v)}},
     yAxis:{type:"category",data:names,...axisCat,axisLabel:{...axisCat.axisLabel,formatter:v=>strongSet.has(v)?`{b|${v}}`:v,rich:{b:{fontWeight:800,fontSize:16,color:"#000"}}}},
     series:[{type:"bar",data,barMaxWidth:16,label:{show:true,fontSize:14.5,color:"#2E2E2E",formatter:p=>fmt(p.value)}}]});
 }
@@ -472,8 +472,8 @@ function lineAcum(id,lines,k,modo){
   if(!charts[id])el.innerHTML="";
   chart(id,{...base,grid:{left:48,right:20,top:16,bottom:8,containLabel:true},
     tooltip:{...base.tooltip,trigger:"axis",order:"seriesAsc",valueFormatter:v=>v==null?"–":modo==="exc"?relTxt(v):pct(v)},
-    xAxis:{type:"category",boundaryGap:false,data:cats,...axisCat,axisLabel:{...axisCat.axisLabel,fontSize:14,interval:n>36?11:n>24?5:n>12?2:0}},
-    yAxis:{type:"value",name:modo==="exc"?"Diferença relativa acumulada (%)":"Retorno acumulado (%)",nameLocation:"middle",nameGap:52,nameTextStyle:{color:"#5A5C58",fontSize:14,fontWeight:600},...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:1}).format(v*100)+"%"}},
+    xAxis:{type:"category",boundaryGap:false,data:cats,...axisCat,axisLabel:{...axisCat.axisLabel,fontSize:12.5,interval:n>36?11:n>24?5:n>12?2:0}},
+    yAxis:{type:"value",name:modo==="exc"?"Diferença relativa acumulada (%)":"Retorno acumulado (%)",nameLocation:"middle",nameGap:52,nameTextStyle:{color:"#5A5C58",fontSize:12,fontWeight:600},...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:1}).format(v*100)+"%"}},
     series:ser});
   return true;
 }
@@ -671,9 +671,9 @@ function vencChart(id,legId,tit){
   const tot=sum(tit,t=>t.valor),porAno=anos.map(y=>sum(tit.filter(t=>t.venc.getUTCFullYear()===y),t=>t.valor));
   legendHTML(legId,ser.map(s=>[nm(s),pal[s]||"#888"]));
   chart(id,{...base,tooltip:{...base.tooltip,trigger:"axis",axisPointer:{type:"shadow"},formatter:ps=>{const y=ps[0].name,t=porAno[anos.indexOf(+y)];return t?`<b>${y}</b> · R$ ${mi(t)} mi (${pct(t/tot,1)})<br>`+ps.filter(p=>p.value).map(p=>`${p.marker}${p.seriesName}: R$ ${mi(p.value)} mi`).join("<br>"):`${y}: sem vencimento`}},
-    grid:{left:8,right:8,top:24,bottom:6,containLabel:true},
+    grid:{left:8,right:8,top:38,bottom:6,containLabel:true},
     xAxis:{type:"category",data:anos,...axisCat,axisLabel:{...axisCat.axisLabel,fontWeight:600,color:"#2E2E2E"}},
-    yAxis:{type:"value",name:"R$ milhões",nameTextStyle:{color:"#5A5C58",fontSize:14,fontWeight:600,align:"left"},...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>mi(v,0)}},
+    yAxis:{type:"value",name:"R$ milhões",nameTextStyle:{color:"#5A5C58",fontSize:12,fontWeight:600,align:"left"},...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>mi(v,0)}},
     series:ser.map((s,i)=>({name:nm(s),type:"bar",stack:"v",barCategoryGap:"38%",itemStyle:{color:pal[s]||"#888",borderColor:"#fff",borderWidth:1},
       label:i===ser.length-1?{show:true,position:"top",fontSize:13,color:"#4C4E4B",formatter:p=>porAno[p.dataIndex]/tot>=.03?pct(porAno[p.dataIndex]/tot,0):""}:undefined,
       data:anos.map((y,k)=>{const v=sum(tit.filter(t=>t.serie===s&&t.venc.getUTCFullYear()===y),t=>t.valor);return v||(i===ser.length-1&&porAno[k]?0:null)})}))});
@@ -820,10 +820,10 @@ function risco(sel){
   const bms=new Set(sel.map(p=>BENCH[p]).filter(Boolean));if(temCD)CLASSES_CD.forEach(c=>bms.add(BENCH[c]));if(!bms.size)bms.add("CDI");
   [...bms].forEach(b=>add(b,"Benchmarks","#B5B8B0","triangle"));
   legendHTML("pp_legRisco",[["Carteiras (círculo)","#88A800"]].concat(temCD?[["Classes de ativo (losango)","#00AAB5"]]:[]).concat([["Benchmarks (triângulo)","#B5B8B0"]]));
-  chart("pp_risco",{...base,grid:{left:50,right:40,top:34,bottom:44,containLabel:true},
+  chart("pp_risco",{...base,grid:{left:50,right:innerWidth<640?72:40,top:34,bottom:44,containLabel:true},
     tooltip:{...base.tooltip,formatter:p=>{const d=p.data.d;return `<b>${d.nome}</b><br>Retorno ${pct(d.r)}<br>Volatilidade ${pct(d.vo)}`}},
-    xAxis:{type:"value",min:0,name:"Volatilidade (% a.a.)",nameLocation:"middle",nameGap:30,nameTextStyle:{color:"#5A5C58",fontSize:14,fontWeight:600},...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:Math.abs(v*100)<0.1?3:2}).format(v*100)+"%"}},
-    yAxis:{type:"value",name:"Retorno (% no período)",nameLocation:"middle",nameGap:56,nameTextStyle:{color:"#5A5C58",fontSize:14,fontWeight:600},scale:true,...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:Math.abs(v*100)<0.1?3:2}).format(v*100)+"%"}},
+    xAxis:{type:"value",min:0,max:v=>v.max*1.12,name:"Volatilidade (% a.a.)",nameLocation:"middle",nameGap:30,nameTextStyle:{color:"#5A5C58",fontSize:12,fontWeight:600},...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:Math.abs(v*100)<0.1?3:2}).format(v*100)+"%"}},
+    yAxis:{type:"value",name:"Retorno (% no período)",nameLocation:"middle",nameGap:56,nameTextStyle:{color:"#5A5C58",fontSize:12,fontWeight:600},scale:true,...axisVal,axisLabel:{...axisVal.axisLabel,formatter:v=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:Math.abs(v*100)<0.1?3:2}).format(v*100)+"%"}},
     series:[{type:"scatter",label:{show:true,position:"inside",fontSize:14.5,formatter:p=>p.data.d.nome},
       data:pts.map(x=>({value:[x.vo,x.r],d:x,symbol:x.sym,symbolSize:x.grp==="Carteiras"?16:12,
         label:{fontWeight:x.grp==="Carteiras"?700:400,color:x.grp==="Benchmarks"?"#7A7C78":"#2E2E2E"},
@@ -892,15 +892,15 @@ function renderClasses(){
   // fundos
   const g=groupSum(r,x=>x.ativo.nome,x=>x.valor),fundos=[...g.entries()].sort((a,b)=>b[1]-a[1]);
   const perf=groupSum(r,x=>x.perfil,x=>x.valor);
-  const tabPerf=`<table${tit.length?' style="margin-top:14px"':""}><thead><tr><th>Perfil</th><th>R$ mi</th><th>% da classe</th></tr></thead><tbody>${PERFIS_CD.filter(p=>perf.has(p)).map(p=>`<tr><td>${p}</td><td>${mi(perf.get(p))}</td><td>${pct(perf.get(p)/pl,1)}</td></tr>`).join("")}</tbody></table>`;
+  const tabPerf=`<div class="tscroll"><table${tit.length?' style="margin-top:14px"':""}><thead><tr><th>Perfil</th><th>R$ mi</th><th>% da classe</th></tr></thead><tbody>${PERFIS_CD.filter(p=>perf.has(p)).map(p=>`<tr><td>${p}</td><td>${mi(perf.get(p))}</td><td>${pct(perf.get(p)/pl,1)}</td></tr>`).join("")}</tbody></table></div>`;
   body.innerHTML=`<div class="kgrid">
     ${k("Patrimônio na classe",brl(pl),(n=>`${n} ${n>1?"perfis investidos":"perfil investido"}`)([...perf.keys()].length))}
     ${k("Retorno · "+J.label,pct(v),bv!=null?`${relTxt(rel(v,bv))} vs ${b} (${pct(bv)})`:`${b}: sem dado`)}
     ${OBJETIVO[C]?k("Objetivo de retorno",OBJETIVO[C],`${J.label}: ${pct(M.retOf(OBJETIVO[C],J.k))}`):""}
   </div>
   <div class="grid g2e">
-    <div class="card"><h3>Fundos da Classe</h3><div class="hint">Posição consolidada dos perfis CD</div><table>
-      <thead><tr><th>Fundo</th><th>R$ mi</th><th>% da classe</th></tr></thead><tbody>${fundos.map(([n,val])=>`<tr><td><span style="display:inline-flex;gap:8px;align-items:center"><i class="dot" style="background:${TIPO_STD.Ativo}"></i>${n}</span></td><td>${mi(val)}</td><td>${pct(val/pl,1)}</td></tr>`).join("")}</tbody></table>
+    <div class="card"><h3>Fundos da Classe</h3><div class="hint">Posição consolidada dos perfis CD</div><div class="tscroll"><table>
+      <thead><tr><th>Fundo</th><th>R$ mi</th><th>% da classe</th></tr></thead><tbody>${fundos.map(([n,val])=>`<tr><td><span style="display:inline-flex;gap:8px;align-items:center"><i class="dot" style="background:${TIPO_STD.Ativo}"></i>${n}</span></td><td>${mi(val)}</td><td>${pct(val/pl,1)}</td></tr>`).join("")}</tbody></table></div>
       ${tit.length?tabPerf:""}</div>
     ${tit.length?`<div class="card"><h3>Composição por Tipo de Título · ${fundoPA}</h3><div id="cl_tit" class="chart" style="height:280px"></div></div>`:`<div class="card"><h3>Distribuição por Perfil</h3><div class="hint">Quanto cada perfil CD tem na classe</div>${tabPerf}</div>`}
   </div>
@@ -940,8 +940,8 @@ function renderClasses(){
 function shade(hex){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.round(r+(255-r)*.45);g=Math.round(g+(255-g)*.45);b=Math.round(b+(255-b)*.45);return "#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}
 function donut(id,data,tt){const el=document.getElementById(id);if(!charts[id])el.innerHTML="";
   chart(id,{...base,tooltip:{...base.tooltip,formatter:p=>`${p.name}<br><b>${pct(p.percent/100,1)}</b> · ${brl(p.value)}`},
-  title:{text:"R$ "+mi(tt)+" mi",subtext:"total",left:"center",top:"43%",textStyle:{fontSize:20.5,fontWeight:700,color:"#2E2E2E"},subtextStyle:{fontSize:14,color:"#7A7C78"},itemGap:2},
-  series:[{type:"pie",radius:["50%","74%"],itemStyle:{borderColor:"#fff",borderWidth:2},label:{formatter:p=>`{n|${p.name}}\n{v|${pct(p.percent/100,1)}}`,rich:{n:{fontSize:15,color:"#4C4E4B"},v:{fontSize:16,fontWeight:700,color:"#2E2E2E"}}},data:data.map(d=>({name:d.name,value:d.value,itemStyle:{color:d.color}}))}]})}
+  title:{text:"R$ "+mi(tt)+" mi",subtext:"total",left:"center",top:"43%",textStyle:{fontSize:innerWidth<640?16:20.5,fontWeight:700,color:"#2E2E2E"},subtextStyle:{fontSize:14,color:"#7A7C78"},itemGap:2},
+  series:[{type:"pie",radius:innerWidth<640?["46%","64%"]:["50%","74%"],itemStyle:{borderColor:"#fff",borderWidth:2},label:{formatter:p=>`{n|${p.name}}\n{v|${pct(p.percent/100,1)}}`,rich:{n:{fontSize:15,color:"#4C4E4B"},v:{fontSize:16,fontWeight:700,color:"#2E2E2E"}}},data:data.map(d=>({name:d.name,value:d.value,itemStyle:{color:d.color}}))}]})}
 
 /* ===== 5. Rentabilidade ===== */
 
