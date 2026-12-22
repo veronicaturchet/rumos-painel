@@ -592,7 +592,7 @@ const volKey=k=>k.replace("_acumulado","_aa");
 const volAc=k=>!/_aa$/.test(k||S.jan);   // janelas "a.a." usam vol anualizada; as demais (acumuladas), vol acumulada no período
 const volacKey=k=>k==="dia"?null:k.replace(/_(aa|acumulado)$/,"");
 const volOf=(nome,k)=>{if(volAc(k)){const kk=volacKey(k);const x=kk&&M.volac.find(v=>v.ativo.nome===nome&&v.jan===kk);return x?x.v:null}const x=M.vol.find(v=>v.ativo.nome===nome&&v.jan===volKey(k));return x?x.v:null};
-const volLbl=k=>volAc(k)?JANELAS.find(x=>x.k===k).label.replace(" [a.a.]","").replace(" Acumulado","")+" · acumulada":JANELAS.find(x=>x.k===volKey(k)).label+" · anualizada";
+const volLbl=k=>volAc(k)?JANELAS.find(x=>x.k===k).label.replace(" [a.a.]","").replace(" Acumulado","")+" · acumulada":JANELAS.find(x=>x.k===volKey(k)).label.replace(" [a.a.]"," a.a.");
 
 function kpiPerfil(p,J,clickable){const v=M.retOf(p,J.k),b=BENCH[p],bv=b?M.retOf(b,J.k):null;
   return `<div class="card kpi ${clickable?"sel":""}" data-p="${p}" style="border-left-color:${PERF_COLOR[p]}"><div class="l">${lbl(p)}</div><div class="v">${brl(plOf(p))}</div>
@@ -764,7 +764,7 @@ function renderPerfilUnico(p){
   body.innerHTML=`<div class="kgrid">
     ${k("Patrimônio",brl(pl),PLANOS[plano].length>1?`${pct(pl/tp,1)} do ${PLANO_LABEL[plano]}`:"Plano BD")}
     ${k("Retorno · "+J.label,pct(v),b?(bv!=null?`${relTxt(rel(v,bv))} vs ${b} (${pct(bv)})`:`${b}: sem dado`):"Sem benchmark único")}
-    ${k("Volatilidade · "+volLbl(J.k),pct(volOf(p,J.k)),b&&volOf(b,J.k)!=null?`${b}: ${pct(volOf(b,J.k))}`:volAc()?"acumulada no período":"anualizada")}
+    ${k("Volatilidade · "+volLbl(J.k),pct(volOf(p,J.k)),b&&volOf(b,J.k)!=null?`${b}: ${pct(volOf(b,J.k))}`:volAc()?"acumulada no período":"% a.a.")}
     ${e?k("Limite de alocação PI",`<span style="font-size:22px">Diário ${e.every(x=>x.diario)?"✓":"✘"} · Trimestral ${e.every(x=>x.trimestral)?"✓":"✘"}</span>`,"&nbsp;"):""}
   </div>
   <h2 class="st2">Alocação</h2>
@@ -804,7 +804,7 @@ function renderPerfilUnico(p){
      if(!it){M.carteiras.filter(x=>x.perfil===p&&x.ativo&&x.ativo.tipo!=="Perfil").forEach(x=>{const nome=S.paNivel==="classe"?x.ativo.classe:x.ativo.nome;if(seen.has(nome))return;seen.add(nome);if(JAN_AC.some(([k])=>M.retOf(nome,k)!=null))rows.push({nome,label:nome,bench:BENCH[x.ativo.classe],dot:CLASS_COLOR[x.ativo.classe]})})}
      retJanTable("pp_rj",rows);}
     card.parentElement.classList.toggle("g2e",!!it);
-    if(!it){card.style.display="none";return}card.style.display="";
+    card.style.display="";if(!it){if(charts.pp_wf){charts.pp_wf.dispose();delete charts.pp_wf}document.getElementById("pp_wf").style.height="90px";noData("pp_wf","Performance Attribution disponível só para Mês Atual, Ano Atual e 12 Meses (janelas da base Britech)");return}
     if(charts.pp_wf){charts.pp_wf.dispose();delete charts.pp_wf}
     autoH("pp_wf",it.length+1,30,160);hbar("pp_wf",[...it,{name:lbl(p),v,color:"#2E2E2E",strong:true}],PPF)};
   bindNivel(body,drawPA);drawPA();
