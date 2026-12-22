@@ -200,8 +200,7 @@ tr.grp td:first-child{flex-wrap:wrap}.bname{flex-basis:100%}
   <div class="fbar card">
     <div class="frow"><label>Plano</label><div class="chips" id="fPlano"></div></div>
     <div class="frow" id="fPerfilRow"><label>Perfil</label><div class="chips" id="fPerfil"></div></div>
-    <div class="frow"><label>Retorno</label><div class="chips jchips"></div></div>
-    <div class="frow"><label>Volatilidade</label><div class="chips vchips"></div></div>
+    <div class="frow"><label>Janela</label><div class="chips jchips"></div></div>
   </div>
   <div id="ppBody"></div>
 </section>
@@ -209,8 +208,7 @@ tr.grp td:first-child{flex-wrap:wrap}.bname{flex-basis:100%}
 <!-- 2. CLASSES -->
 <section class="view" id="v-classes">
   <div class="fbar card"><div class="frow"><label>Classe</label><div class="chips" id="chipClasse"></div></div>
-    <div class="frow"><label>Retorno</label><div class="chips jchips"></div></div>
-    <div class="frow"><label>Volatilidade</label><div class="chips vchips"></div></div></div>
+    <div class="frow"><label>Janela</label><div class="chips jchips"></div></div></div>
   <div id="clBody"></div>
 </section>
 
@@ -358,7 +356,7 @@ function hbar(id,items,{fmt=v=>pct(v),afmt,tip,eixo}={}){
 function legendHTML(el,entries){document.getElementById(el).innerHTML=entries.map(([n,c])=>`<span><i class="dot" style="background:${c}"></i>${n}</span>`).join("")}
 
 /* ---------- Estado ---------- */
-let M;const S={volModo:"aa",mesAll:{},openPl:{},openCl:{},openMz:{},openRj:{},histIni:{},histModo:"acum",paNivel:"classe",fPlano:"CD",fPerfil:null,jan:"mes",classe:"RF Juro Real",banda:"diario"};
+let M;const S={mesAll:{},openPl:{},openCl:{},openMz:{},openRj:{},histIni:{},histModo:"acum",paNivel:"classe",fPlano:"CD",fPerfil:null,jan:"mes",classe:"RF Juro Real",banda:"diario"};
 
 /* ===== 0. Resumo (sem filtro: todas as janelas) ===== */
 const JAN_ALL=()=>JANELAS.filter(j=>j.k!=="dia");
@@ -586,17 +584,17 @@ function renderPlanos(){
   document.getElementById("fPerfil").innerHTML=`<button class="chip ${!S.fPerfil?"on":""}" data-p="">Todos</button>`+opts.map(p=>`<button class="chip ${S.fPerfil===p?"on":""}" data-p="${p}"><i style="background:${PERF_COLOR[p]}"></i>${lbl(p)}</button>`).join("");
   document.querySelectorAll("#fPerfil .chip").forEach(b=>b.onclick=()=>{S.fPerfil=b.dataset.p||null;renderPlanos()});
   Object.keys(charts).filter(k=>k.startsWith("pp_")).forEach(k=>{charts[k].dispose();delete charts[k]});
-  document.querySelector("#v-planos .jchips").parentElement.style.display=S.fPlano==="Todos"?"none":"";document.querySelector("#v-planos .vchips").parentElement.style.display=S.fPlano==="Todos"?"none":"";
+  document.querySelector("#v-planos .jchips").parentElement.style.display=S.fPlano==="Todos"?"none":"";
   if(S.fPlano==="Todos"){renderTodos();return}
   const sel=selPerfis();
   sel.length===1?renderPerfilUnico(sel[0]):renderGrupo(sel);
 }
 const J_=()=>JANELAS.find(j=>j.k===S.jan);
 const volKey=k=>k.replace("_acumulado","_aa");
-const volAc=()=>S.volModo==="ac";
+const volAc=k=>!/_aa$/.test(k||S.jan);   // janelas "a.a." usam vol anualizada; as demais (acumuladas), vol acumulada no período
 const volacKey=k=>k==="dia"?null:k.replace(/_(aa|acumulado)$/,"");
-const volOf=(nome,k)=>{if(volAc()){const kk=volacKey(k);const x=kk&&M.volac.find(v=>v.ativo.nome===nome&&v.jan===kk);return x?x.v:null}const x=M.vol.find(v=>v.ativo.nome===nome&&v.jan===volKey(k));return x?x.v:null};
-const volLbl=k=>volAc()?JANELAS.find(x=>x.k===k).label.replace(" [a.a.]","").replace(" Acumulado","")+" · acumulada":JANELAS.find(x=>x.k===volKey(k)).label+" · anualizada";
+const volOf=(nome,k)=>{if(volAc(k)){const kk=volacKey(k);const x=kk&&M.volac.find(v=>v.ativo.nome===nome&&v.jan===kk);return x?x.v:null}const x=M.vol.find(v=>v.ativo.nome===nome&&v.jan===volKey(k));return x?x.v:null};
+const volLbl=k=>volAc(k)?JANELAS.find(x=>x.k===k).label.replace(" [a.a.]","").replace(" Acumulado","")+" · acumulada":JANELAS.find(x=>x.k===volKey(k)).label+" · anualizada";
 
 function kpiPerfil(p,J,clickable){const v=M.retOf(p,J.k),b=BENCH[p],bv=b?M.retOf(b,J.k):null;
   return `<div class="card kpi ${clickable?"sel":""}" data-p="${p}" style="border-left-color:${PERF_COLOR[p]}"><div class="l">${lbl(p)}</div><div class="v">${brl(plOf(p))}</div>
@@ -818,7 +816,7 @@ function renderPerfilUnico(p){
 }
 
 function risco(sel){
-  const j=volAc()?S.jan.replace(/_aa$/,"_acumulado"):volKey(S.jan),pts=[];
+  const j=S.jan,pts=[];
   const add=(nome,grp,color,sym,lab)=>{const r=M.retOf(nome,j),vo=volOf(nome,j);if(r!=null&&vo!=null)pts.push({nome:lab||nome,grp,color,sym,r,vo})};
   sel.forEach(p=>add(p,"Carteiras",PERF_COLOR[p],"circle",lbl(p)));
   const temCD=sel.some(p=>ALVO_CLASSE[p]);
@@ -953,11 +951,8 @@ function donut(id,data,tt){const el=document.getElementById(id);if(!charts[id])e
 
 /* ---------- Init ---------- */
 // filtro de janela de retorno: o mesmo valor vale para todas as páginas que o exibem
-function volChips(){document.querySelectorAll(".vchips").forEach(el=>{
-  el.innerHTML=[["aa","Anualizada"],["ac","Acumulada no período"]].map(([k,l])=>`<button class="chip ${S.volModo===k?"on":""}" data-v="${k}">${l}</button>`).join("");
-  el.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.volModo=b.dataset.v;volChips();const v=document.querySelector("#tabs button.on").dataset.v;RENDER[v]()})})}
 function janelaChips(){document.querySelectorAll(".jchips").forEach(el=>{
-  el.innerHTML=JANELAS.filter(j=>j.k!=="dia").map(j=>`<button class="chip ${S.jan===j.k?"on":""}" data-j="${j.k}">${j.label.replace(" [a.a.]"," a.a.").replace(" Acumulado"," acum.")}</button>`).join("");
+  el.innerHTML=JANELAS.filter(j=>j.k!=="dia").map(j=>`<button class="chip ${S.jan===j.k?"on":""}" data-j="${j.k}">${j.label.replace(" [a.a.]"," a.a.").replace(" Acumulado"," acum.")+(/_(aa|acumulado)$/.test(j.k)?"":" acum.")}</button>`).join("");
   el.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.jan=b.dataset.j;S.histIni={};janelaChips();const v=document.querySelector("#tabs button.on").dataset.v;RENDER[v]()})})}
 function fillSel(id,list,key,cb){const el=document.getElementById(id);el.innerHTML=list.map(j=>`<option value="${j.k}">${j.label}</option>`).join("");el.value=S[key];el.onchange=()=>{S[key]=el.value;cb()}}
 const RENDER={resumo:renderResumo,planos:renderPlanos,classes:renderClasses};
@@ -980,7 +975,7 @@ async function loadBases(){
   const sh=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');sh();window.addEventListener('resize',sh);
   M=buildModel(await loadBases());
   document.getElementById("dataPos").textContent=M.dataPos?M.dataPos.toLocaleDateString("pt-BR",{timeZone:"UTC"}):"—";
-  janelaChips();volChips();
+  janelaChips();
   document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>show(b.dataset.v));
   const h0=location.hash.slice(1);show(RENDER[h0]?h0:"resumo");
 })();
