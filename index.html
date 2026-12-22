@@ -952,7 +952,7 @@ function donut(id,data,tt){const el=document.getElementById(id);if(!charts[id])e
 /* ---------- Init ---------- */
 // filtro de janela de retorno: o mesmo valor vale para todas as páginas que o exibem
 function janelaChips(){document.querySelectorAll(".jchips").forEach(el=>{
-  el.innerHTML=JANELAS.filter(j=>j.k!=="dia").map(j=>`<button class="chip ${S.jan===j.k?"on":""}" data-j="${j.k}">${j.label.replace(" [a.a.]"," a.a.").replace(" Acumulado"," acum.")+(/_(aa|acumulado)$/.test(j.k)?"":" acum.")}</button>`).join("");
+  el.innerHTML=JANELAS.filter(j=>j.k!=="dia").map(j=>`<button class="chip ${S.jan===j.k?"on":""}" data-j="${j.k}">${j.label.replace(" [a.a.]"," a.a.").replace(" Acumulado"," acum.")+(/_(aa|acumulado)$/.test(j.k)||["mes","ano"].includes(j.k)?"":" acum.")}</button>`).join("");
   el.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.jan=b.dataset.j;S.histIni={};janelaChips();const v=document.querySelector("#tabs button.on").dataset.v;RENDER[v]()})})}
 function fillSel(id,list,key,cb){const el=document.getElementById(id);el.innerHTML=list.map(j=>`<option value="${j.k}">${j.label}</option>`).join("");el.value=S[key];el.onchange=()=>{S[key]=el.value;cb()}}
 const RENDER={resumo:renderResumo,planos:renderPlanos,classes:renderClasses};
